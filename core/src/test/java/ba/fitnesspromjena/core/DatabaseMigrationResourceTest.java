@@ -13,6 +13,13 @@ class DatabaseMigrationResourceTest {
 
     private static final String MIGRATION_PATH =
             "/db/migration/V1__init.sql";
+    @Test
+    void shouldFailToVerifyCiPipeline() {
+
+        org.junit.jupiter.api.Assertions.fail(
+                "Intentional failure for CI verification."
+        );
+    }
 
     @Test
     void initialMigrationShouldExist() {
