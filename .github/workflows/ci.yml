@@ -1,4 +1,4 @@
-name: Fitness Promjena CI
+name: Fitness Promjena CI/CD
 
 on:
   push:
@@ -33,3 +33,52 @@ jobs:
 
       - name: Build project and run tests
         run: ./mvnw --batch-mode --no-transfer-progress clean verify
+
+  package-desktop:
+    name: Package Windows Desktop
+    needs: build-and-test
+
+    runs-on: windows-2025
+
+    timeout-minutes: 20
+
+    if: >-
+      github.event_name == 'pull_request' ||
+      github.event_name == 'workflow_dispatch' ||
+      github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Verify packaging tools
+        shell: pwsh
+        run: |
+          java -version
+          jpackage --version
+          .\mvnw.cmd -v
+
+      - name: Build desktop application
+        shell: pwsh
+        run: |
+          .\mvnw.cmd --batch-mode --no-transfer-progress -pl desktop -am clean verify
+
+      - name: Create Windows application package
+        shell: pwsh
+        run: |
+          .\scripts\package-desktop.ps1
+
+      - name: Upload desktop artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: FitnessPromjena-Windows-x64-${{ github.run_number }}
+          path: desktop/target/distribution/
+          if-no-files-found: error
+          retention-days: 30
