@@ -40,6 +40,9 @@
     </dependencies>
 
     <build>
+
+        <finalName>desktop</finalName>
+
         <plugins>
 
             <plugin>
@@ -48,13 +51,38 @@
                 <version>${javafx.maven.plugin.version}</version>
 
                 <configuration>
-                    <mainClass>
-                        ba.fitnesspromjena.desktop.Launcher
-                    </mainClass>
+                    <mainClass>ba.fitnesspromjena.desktop.Launcher</mainClass>
                 </configuration>
             </plugin>
 
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+
+                <executions>
+                    <execution>
+                        <id>copy-runtime-dependencies</id>
+
+                        <phase>package</phase>
+
+                        <goals>
+                            <goal>copy-dependencies</goal>
+                        </goals>
+
+                        <configuration>
+                            <includeScope>runtime</includeScope>
+
+                            <outputDirectory>
+                                ${project.build.directory}/jpackage-input
+                            </outputDirectory>
+                        </configuration>
+
+                    </execution>
+                </executions>
+            </plugin>
+
         </plugins>
+
     </build>
 
 </project>
