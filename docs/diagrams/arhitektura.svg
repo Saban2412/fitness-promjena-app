@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" contentScriptType="application/ecmascript" contentStyleType="text/css" height="571px" preserveAspectRatio="none" style="width:1866px;height:571px;" version="1.1" viewBox="0 0 1866 571" width="1866px" zoomAndPan="magnify"><defs/><g><text fill="#000000" font-family="Arial" font-size="18" lengthAdjust="spacingAndGlyphs" textLength="342" x="772" y="17.4375">Dijagram arhitekture - Fitness Promjena</text><!--MD5=[3ac0ab816bd3ac1407bf1ea9f71e3a06]
+cluster N1--><polygon fill="#FFFFFF" points="171.5,414.7793,181.5,404.7793,1071,404.7793,1071,539.7793,1061,549.7793,171.5,549.7793,171.5,414.7793" style="stroke: #888888; stroke-width: 1.5;"/><line style="stroke: #888888; stroke-width: 1.5;" x1="1061" x2="1070" y1="414.7793" y2="405.7793"/><line style="stroke: #888888; stroke-width: 1.5;" x1="171.5" x2="1061" y1="414.7793" y2="414.7793"/><line style="stroke: #888888; stroke-width: 1.5;" x1="1061" x2="1061" y1="414.7793" y2="549.7793"/><text fill="#000000" font-family="Arial" font-size="14" font-weight="bold" lengthAdjust="spacingAndGlyphs" textLength="172" x="531.25" y="431.3418">Računar trenera / admina</text><!--MD5=[0133f043c69789dc4cd58214554b94f1]
+cluster N2--><polygon fill="#FFFFFF" points="207,259.7793,217,249.7793,438,249.7793,438,349.7793,428,359.7793,207,359.7793,207,259.7793" style="stroke: #888888; stroke-width: 1.5;"/><line style="stroke: #888888; stroke-width: 1.5;" x1="428" x2="437" y1="259.7793" y2="250.7793"/><line style="stroke: #888888; stroke-width: 1.5;" x1="207" x2="428" y1="259.7793" y2="259.7793"/><line style="stroke: #888888; stroke-width: 1.5;" x1="428" x2="428" y1="259.7793" y2="359.7793"/><text fill="#000000" font-family="Arial" font-size="14" font-weight="bold" lengthAdjust="spacingAndGlyphs" textLength="106" x="265.5" y="276.3418">Telefon klijenta</text><!--MD5=[94d4f293082bb29d6657031248a3b2ed]
+cluster N3--><polygon fill="#FFFFFF" points="797.5,121.7793,807.5,111.7793,1844,111.7793,1844,354.7793,1834,364.7793,797.5,364.7793,797.5,121.7793" style="stroke: #888888; stroke-width: 1.5;"/><line style="stroke: #888888; stroke-width: 1.5;" x1="1834" x2="1843" y1="121.7793" y2="112.7793"/><line style="stroke: #888888; stroke-width: 1.5;" x1="797.5" x2="1834" y1="121.7793" y2="121.7793"/><line style="stroke: #888888; stroke-width: 1.5;" x1="1834" x2="1834" y1="121.7793" y2="364.7793"/><text fill="#000000" font-family="Arial" font-size="14" font-weight="bold" lengthAdjust="spacingAndGlyphs" textLength="290" x="1171.75" y="138.3418">Server (za demo: isti računar, kasnije VPS)</text><!--MD5=[bd0d3c2d865c9ff19a649fcf77cfea2b]
+entity Desktop--><rect fill="#F4F8FF" height="53.8789" style="stroke: #3A5BA0; stroke-width: 1.5;" width="254" x="195.5" y="452.7793"/><rect fill="#F4F8FF" height="5" style="stroke: #3A5BA0; stroke-width: 1.5;" width="10" x="190.5" y="457.7793"/><rect fill="#F4F8FF" height="5" style="stroke: #3A5BA0; stroke-width: 1.5;" width="10" x="190.5" y="496.6582"/><text fill="#000000" font-family="Arial" font-size="14" lengthAdjust="spacingAndGlyphs" textLength="184" x="205.5" y="476.3418">Desktop aplikacija (JavaFX)</text><text fill="#000000" font-family="Arial" font-size="14" lengthAdjust="spacingAndGlyphs" textLength="234" x="205.5" y="493.2813">view (FXML) · controller · ApiClient*</text><!--MD5=[65ddc950a602f35f89bfd06b926fa00c]
+entity CoreD--><rect fill="#F4F8FF" height="53.8789" style="stroke: #3A5BA0; stroke-width: 1.5;" width="189" x="858" y="452.7793"/><rect fill="#F4F8FF" height="5" style="stroke: #3A5BA0; stroke-width: 1.5;" width="10" x="853" y="457.7793"/><rect fill="#F4F8FF" height="5" style="stroke: #3A5BA0; stroke-width: 1.5;" width="10" x="853" y="496.6582"/><text fill="#000000" font-family="Arial" font-size="14" lengthAdjust="spacingAndGlyphs" textLength="169" x="868" y="476.3418">core (biblioteka, Java 25)</text><text fill="#000000" font-family="Arial" font-size="14" lengthAdjust="spacingAndGlyphs" textLength="167" x="868" y="493.2813">service · dao · model · util</text><!--MD5=[196d6eeb2242891742fda3f334b4ab6e]
+entity Mobile--><rect fill="#F4F8FF" height="53.8789" style="stroke: #3A5BA0; stroke-width: 1.5;" width="199" x="223" y="289.7793"/><rect fill="#F4F8FF" height="5" style="stroke: #3A5BA0; stroke-width: 1.5;" width="10" x="218" y="294.7793"/><rect fill="#F4F8FF" height="5" style="stroke: #3A5BA0; stroke-width: 1.5;" width="10" x="218" y="333.6582"/><text fill="#000000" font-family="Arial" font-size="14" lengthAdjust="spacingAndGlyphs" textLength="117" x="233" y="313.3418">Mobilna aplikacija</text><text fill="#000000" font-family="Arial" font-size="14" lengthAdjust="spacingAndGlyphs" textLength="179" x="233" y="330.2813">(MVP: simulacija, 4 ekrana)</text><!--MD5=[4d17ebef18975ec1b63c6031f196eef0]
+entity Api--><rect fill="#F4F8FF" height="53.8789" style="stroke: #3A5BA0; stroke-width: 1.5;" width="262" x="821.5" y="267.7793"/><rect fill="#F4F8FF" height="5" style="stroke: #3A5BA0; stroke-width: 1.5;" width="10" x="816.5" y="272.7793"/><rect fill="#F4F8FF" height="5" style="stroke: #3A5BA0; stroke-width: 1.5;" width="10" x="816.5" y="311.6582"/><text fill="#000000" font-family="Arial" font-size="14" lengthAdjust="spacingAndGlyphs" textLength="153" x="831.5" y="291.3418">REST API (Spring Boot)</text><text fill="#000000" font-family="Arial" font-size="14" lengthAdjust="spacingAndGlyphs" textLength="242" x="831.5" y="308.2813">controller · JWT · DTO · @Scheduled</text><!--MD5=[d4010f25d357e93d35935e13bfa6eab2]
+entity CoreA--><rect fill="#F4F8FF" height="53.8789" style="stroke: #3A5BA0; stroke-width: 1.5;" width="187" x="1309" y="256.7793"/><rect fill="#F4F8FF" height="5" style="stroke: #3A5BA0; stroke-width: 1.5;" width="10" x="1304" y="261.7793"/><rect fill="#F4F8FF" height="5" style="stroke: #3A5BA0; stroke-width: 1.5;" width="10" x="1304" y="300.6582"/><text fill="#000000" font-family="Arial" font-size="14" lengthAdjust="spacingAndGlyphs" textLength="134" x="1319" y="280.3418">core (ista biblioteka)</text><text fill="#000000" font-family="Arial" font-size="14" lengthAdjust="spacingAndGlyphs" textLength="167" x="1319" y="297.2813">service · dao · model · util</text><!--MD5=[f9ba5bf973e7832d2ce5ed59077b93f7]
+entity DB--><path d="M1637,170.2793 C1637,160.2793 1706.5,160.2793 1706.5,160.2793 C1706.5,160.2793 1776,160.2793 1776,170.2793 L1776,213.1582 C1776,223.1582 1706.5,223.1582 1706.5,223.1582 C1706.5,223.1582 1637,223.1582 1637,213.1582 L1637,170.2793 " fill="#FFF6E0" style="stroke: #B08A2E; stroke-width: 1.5;"/><path d="M1637,170.2793 C1637,180.2793 1706.5,180.2793 1706.5,180.2793 C1706.5,180.2793 1776,180.2793 1776,170.2793 " fill="none" style="stroke: #B08A2E; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="14" lengthAdjust="spacingAndGlyphs" textLength="62" x="1647" y="197.8418">MySQL 8</text><text fill="#000000" font-family="Arial" font-size="14" lengthAdjust="spacingAndGlyphs" textLength="119" x="1647" y="214.7813">(Flyway migracije)</text><!--MD5=[c62652df50fc261bd1a4b70e0d8d2d8a]
+entity Files--><polygon fill="#FFF6E0" points="1593,258.7793,1639,258.7793,1646,279.7793,1820,279.7793,1820,332.5977,1593,332.5977,1593,258.7793" style="stroke: #B08A2E; stroke-width: 1.5;"/><line style="stroke: #B08A2E; stroke-width: 1.5;" x1="1593" x2="1646" y1="279.7793" y2="279.7793"/><text fill="#000000" font-family="Arial" font-size="14" lengthAdjust="spacingAndGlyphs" textLength="60" x="1603" y="300.3418">Datoteke</text><text fill="#000000" font-family="Arial" font-size="14" lengthAdjust="spacingAndGlyphs" textLength="197" x="1603" y="317.2813">(PDF planovi ishrane, backup)</text><!--MD5=[75bcab72e22e3bde62d8cef4f1a817de]
+entity Staff--><ellipse cx="31.5" cy="441.2793" fill="#FEFECE" rx="8" ry="8" style="stroke: #A80036; stroke-width: 1.5;"/><path d="M31.5,449.2793 L31.5,476.2793 M18.5,457.2793 L44.5,457.2793 M31.5,476.2793 L18.5,491.2793 M31.5,476.2793 L44.5,491.2793 " fill="none" style="stroke: #A80036; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="14" lengthAdjust="spacingAndGlyphs" textLength="51" x="6" y="507.3418">Admin /</text><text fill="#000000" font-family="Arial" font-size="14" lengthAdjust="spacingAndGlyphs" textLength="43" x="6" y="524.2813">Trener</text><!--MD5=[0ba5ee7700168656dc1b457c6fe9fdac]
+entity Client--><ellipse cx="31.5" cy="286.7793" fill="#FEFECE" rx="8" ry="8" style="stroke: #A80036; stroke-width: 1.5;"/><path d="M31.5,294.7793 L31.5,321.7793 M18.5,302.7793 L44.5,302.7793 M31.5,321.7793 L18.5,336.7793 M31.5,321.7793 L44.5,336.7793 " fill="none" style="stroke: #A80036; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="14" lengthAdjust="spacingAndGlyphs" textLength="39" x="12" y="352.8418">Klijent</text><!--MD5=[fc2c71aa2d4bb2c20cdd0d7e43ea6cdc]
+entity SMTP--><path d="M1642.3566,450.3644 C1646.1515,444.6189 1651.1378,443.4181 1655.1953,450.093 C1658.2504,444.2193 1664.9914,442.8681 1668.8753,449.1612 C1673.5542,441.8843 1677.6767,442.0242 1682.3771,449.141 C1684.6237,442.3202 1689.1416,441.2526 1694.0382,446.6018 C1698.8733,440.2811 1703.906,438.5954 1708.6847,446.6592 C1712.6544,441.467 1717.3755,441.0458 1720.4469,447.5616 C1724.2638,441.7874 1728.709,440.6257 1732.9056,447.1777 C1737.4283,441.0474 1743.2885,442.0726 1746.587,448.5103 C1751.1237,441.4845 1757.9357,443.8143 1760.7478,450.3158 C1764.2046,443.4503 1770.5672,444.3076 1773.9434,450.3979 C1782.0555,452.3681 1783.2838,456.8632 1778.0719,463.1478 C1785.0766,463.7921 1786.4075,469.4061 1783.1938,474.6147 C1787.1167,480.4381 1785.09,486.4545 1777.5627,487.1234 C1782.0461,493.1619 1780.4147,498.4664 1772.4766,499.3287 C1769.1053,505.2508 1763.0494,505.4421 1759.285,499.7761 C1756.8964,506.4035 1751.0195,506.2007 1747.509,500.882 C1744.478,509.2855 1737.3439,508.9781 1732.819,502.3411 C1730.1056,508.9126 1724.6521,508.5441 1721.2032,503.0491 C1717.5853,509.2332 1711.9731,510.311 1707.1046,504.5217 C1703.2728,510.876 1698.0988,509.2555 1695.0682,503.7112 C1689.9947,509.4844 1683.6778,510.2383 1680.5483,501.7341 C1676.7109,506.4558 1671.933,506.6525 1668.6544,501.0879 C1663.3179,507.8235 1658.1155,506.6715 1654.5488,499.3162 C1651.3294,504.7547 1645.5844,504.7648 1642.2686,499.4262 C1634.9377,498.4169 1633.1042,492.5046 1637.4909,486.9927 C1629.2969,485.3641 1627.5656,479.7028 1633.6154,473.8681 C1629.5938,468.7739 1629.5411,463.3673 1637.2328,461.7775 C1632.6544,456.236 1635.8126,450.9126 1642.3566,450.3644 " fill="#F2F2F2" style="stroke: #888888; stroke-width: 1.5;"/><text fill="#000000" font-family="Arial" font-size="14" lengthAdjust="spacingAndGlyphs" textLength="85" x="1648" y="470.3418">SMTP server</text><text fill="#000000" font-family="Arial" font-size="14" lengthAdjust="spacingAndGlyphs" textLength="117" x="1648" y="487.2813">(Mailtrap u demu)</text><path d="M118,176.2793 L118,233.4678 L527,233.4678 L527,186.2793 L517,176.2793 L118,176.2793 " fill="#FBFB77" style="stroke: #A80036; stroke-width: 1.0;"/><path d="M517,176.2793 L517,186.2793 L527,186.2793 L517,176.2793 " fill="#FBFB77" style="stroke: #A80036; stroke-width: 1.0;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="373" x="124" y="193.873">Faza 1 (fakultet): Desktop ispunjava sve fakultetske zahtjeve</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="388" x="124" y="209.6025">samostalno (JavaFX + DAO + MySQL). Trener vidi rad klijenata</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="352" x="124" y="225.332">jer oba sloja dijele istu bazu (osvježavanje u intervalima).</text><path d="M747,30.2793 L747,87.4678 L1158,87.4678 L1158,40.2793 L1148,30.2793 L747,30.2793 " fill="#FBFB77" style="stroke: #A80036; stroke-width: 1.0;"/><path d="M1148,30.2793 L1148,40.2793 L1158,40.2793 L1148,30.2793 " fill="#FBFB77" style="stroke: #A80036; stroke-width: 1.0;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="390" x="753" y="47.873">Faza 2 (produkcija): ApiClient* zamjenjuje direktni pristup bazi,</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="379" x="753" y="63.6025">pa desktop više ne treba MySQL pristup. Servisi su interfejsi,</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="174" x="753" y="79.332">zato ostatak koda ostaje isti.</text><!--MD5=[d9e85823df03ac0fdcd2a5a5902c746b]
+link Staff to Desktop--><path d="M57.14,479.7793 C87.03,479.7793 139.71,479.7793 190.22,479.7793 " fill="none" id="Staff-&gt;Desktop" style="stroke: #444444; stroke-width: 1.0;"/><polygon fill="#444444" points="195.41,479.7793,186.41,475.7793,190.41,479.7793,186.41,483.7793,195.41,479.7793" style="stroke: #444444; stroke-width: 1.0;"/><!--MD5=[e0e42993d2c96d5155d0bd019112e9b1]
+link Client to Mobile--><path d="M51.02,316.7793 C84.28,316.7793 156.41,316.7793 217.82,316.7793 " fill="none" id="Client-&gt;Mobile" style="stroke: #444444; stroke-width: 1.0;"/><polygon fill="#444444" points="222.97,316.7793,213.97,312.7793,217.97,316.7793,213.97,320.7793,222.97,316.7793" style="stroke: #444444; stroke-width: 1.0;"/><!--MD5=[034b003287cd557b941a9c90ab5d3c3e]
+link Desktop to CoreD--><path d="M449.83,479.7793 C568.47,479.7793 743.58,479.7793 852.43,479.7793 " fill="none" id="Desktop-&gt;CoreD" style="stroke: #444444; stroke-width: 1.0;"/><polygon fill="#444444" points="857.56,479.7793,848.56,475.7793,852.56,479.7793,848.56,483.7793,857.56,479.7793" style="stroke: #444444; stroke-width: 1.0;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="89" x="592.5" y="476.373">poziva servise</text><!--MD5=[f031b3c252fb44aff2b20b78b24fda59]
+link CoreD to DB--><path d="M1047.07,466.8893 C1181.64,447.0893 1421.82,406.6193 1496,360.7793 C1554.34,324.7293 1538.44,282.3293 1593,240.7793 C1604.8,231.7893 1618.5,224.0693 1632.2,217.5893 " fill="none" id="CoreD-&gt;DB" style="stroke: #444444; stroke-width: 1.0;"/><polygon fill="#444444" points="1636.85,215.4393,1627.0022,215.5849,1632.3115,217.5373,1630.359,222.8465,1636.85,215.4393" style="stroke: #444444; stroke-width: 1.0;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="83" x="1361" y="341.373">JDBC (faza 1:</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="56" x="1374.5" y="357.1025">direktno)</text><!--MD5=[ec8cb64278e3a3449ddf2fde18750a8f]
+link CoreD to Files--><path d="M1047.24,486.4093 C1171.59,491.2693 1394.94,486.1093 1563,404.7793 C1599.34,387.1893 1635.42,359.4693 1662.18,336.3793 " fill="none" id="CoreD-&gt;Files" style="stroke: #444444; stroke-width: 1.0;"/><polygon fill="#444444" points="1666.06,333.0093,1656.6465,335.9053,1662.29,336.2937,1661.9016,341.9372,1666.06,333.0093" style="stroke: #444444; stroke-width: 1.0;"/><!--MD5=[5e197a7bc179618b9fbc3d1f3ea57664]
+link CoreD to SMTP--><path d="M1047.07,486.8493 C1166.8,494.7393 1380.56,504.8893 1563,492.7793 C1584.1,491.3793 1606.83,488.8293 1627.82,486.0393 " fill="none" id="CoreD-&gt;SMTP" style="stroke: #444444; stroke-width: 1.0;"/><polygon fill="#444444" points="1632.83,485.3593,1623.3746,482.6035,1627.8752,486.0304,1624.4483,490.5311,1632.83,485.3593" style="stroke: #444444; stroke-width: 1.0;"/><!--MD5=[d47ef71a89a41c28091b00d00cf9c64c]
+link Mobile to Api--><path d="M422.32,313.3193 C528.42,309.5993 697.69,303.6693 816.14,299.5193 " fill="none" id="Mobile-&gt;Api" style="stroke: #444444; stroke-width: 1.0;"/><polygon fill="#444444" points="821.39,299.3393,812.2582,295.65,816.3929,299.5106,812.5323,303.6453,821.39,299.3393" style="stroke: #444444; stroke-width: 1.0;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="132" x="571" y="300.373">HTTPS / JSON (JWT)</text><!--MD5=[17e1434b5d7cbcf79c31cbe14e500d24]
+link Api to CoreA--><path d="M1083.68,291.5793 C1153.93,289.8593 1239.2,287.7593 1303.73,286.1793 " fill="none" id="Api-&gt;CoreA" style="stroke: #444444; stroke-width: 1.0;"/><polygon fill="#444444" points="1308.73,286.0593,1299.6409,282.266,1303.7313,286.1736,1299.8238,290.2639,1308.73,286.0593" style="stroke: #444444; stroke-width: 1.0;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="89" x="1189" y="284.373">poziva servise</text><!--MD5=[0b0e441a8be67371d63de32a615c090e]
+link CoreA to DB--><path d="M1492.48,256.6693 C1536.87,243.1493 1589.93,226.9893 1631.98,214.1793 " fill="none" id="CoreA-&gt;DB" style="stroke: #444444; stroke-width: 1.0;"/><polygon fill="#444444" points="1636.79,212.7093,1627.0151,211.5042,1632.0068,214.1657,1629.3453,219.1573,1636.79,212.7093" style="stroke: #444444; stroke-width: 1.0;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="35" x="1527" y="234.373">JDBC</text><!--MD5=[34a0e29ea5f3c70c9d1bac3c5762eb40]
+link CoreA to Files--><path d="M1496.16,287.4593 C1525.01,288.6093 1557.21,289.8893 1587.55,291.0893 " fill="none" id="CoreA-&gt;Files" style="stroke: #444444; stroke-width: 1.0;"/><polygon fill="#444444" points="1592.79,291.2993,1583.9447,286.968,1587.7934,291.1137,1583.6477,294.9625,1592.79,291.2993" style="stroke: #444444; stroke-width: 1.0;"/><!--MD5=[1ff299aaecc406e3be56754f1dfa54b5]
+link CoreA to SMTP--><path d="M1450.81,310.8193 C1465.39,319.3093 1481.43,328.8093 1496,337.7793 C1550.08,371.0893 1610.85,410.7993 1652.96,438.6893 " fill="none" id="CoreA-&gt;SMTP" style="stroke: #444444; stroke-width: 1.0;"/><polygon fill="#444444" points="1657.23,441.5193,1651.9274,433.2197,1653.0588,438.7623,1647.5162,439.8937,1657.23,441.5193" style="stroke: #444444; stroke-width: 1.0;"/><!--MD5=[9849121e1a9e0a8fcc68e04c99a7f2f1]
+link Desktop to Api--><path d="M449.82,464.2793 C531.73,449.3993 637.57,420.6693 717,365.7793 C735.28,353.1493 727.93,337.1793 747,325.7793 C767.86,313.3093 791.99,305.2593 816.19,300.1793 " fill="none" id="Desktop-&gt;Api" style="stroke: #444444; stroke-width: 1.0; stroke-dasharray: 7.0,7.0;"/><polygon fill="#444444" points="821.36,299.1393,811.7479,296.9928,816.4582,300.1254,813.3256,304.8357,821.36,299.1393" style="stroke: #444444; stroke-width: 1.0;"/><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="120" x="577" y="330.373">produkcija (faza 2):</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="158" x="558" y="346.1025">HTTPS umjesto direktnog</text><text fill="#000000" font-family="Arial" font-size="13" lengthAdjust="spacingAndGlyphs" textLength="79" x="597.5" y="361.832">pristupa bazi</text><!--MD5=[a551baf1ba3d055750e5d16336761cf2]
+link N1 to GMN27--><path d="M288.8945,549.8179 C288.6086,549.8746 288.3213,549.9314 288.0327,549.9882 C269.5566,553.6221 245.3931,557.2499 219.9613,558.0105 C169.0975,559.5318 113.16,549.5843 87.5,505.2793 C63.67,464.1293 63.67,332.4293 87.5,291.2793 C102.91,264.6593 127.76,246.1493 155.64,233.2993 " fill="none" id="N1-GMN27" style="stroke: #444444; stroke-width: 1.0; stroke-dasharray: 7.0,7.0;"/><!--MD5=[6ed6379da079d3d405c5fcb85dde9104]
+link N3 to GMN30--><path d="M926.356,365.0016 C926.0603,365.086 925.7625,365.1706 925.4625,365.2556 C920.6632,366.6159 915.3208,368.0641 909.5144,369.5405 C886.2888,375.4462 855.64,381.8018 822.64,384.7718 C756.64,390.7118 681.235,383.1093 637,331.2793 C587.95,273.8093 592.59,222.3993 637,161.2793 C663.74,124.4693 704.03,100.6193 746.95,85.2293 " fill="none" id="N3-GMN30" style="stroke: #444444; stroke-width: 1.0; stroke-dasharray: 7.0,7.0;"/><!--MD5=[68f26b9db6b6500287079fe34f56fbbc]
+@startuml
+title Dijagram arhitekture - Fitness Promjena
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #444444
+skinparam node {
+  BackgroundColor #FFFFFF
+  BorderColor #888888
+}
+skinparam component {
+  BackgroundColor #F4F8FF
+  BorderColor #3A5BA0
+}
+skinparam database {
+  BackgroundColor #FFF6E0
+  BorderColor #B08A2E
+}
+skinparam folder {
+  BackgroundColor #FFF6E0
+  BorderColor #B08A2E
+}
+skinparam cloud {
+  BackgroundColor #F2F2F2
+  BorderColor #888888
+}
+left to right direction
+
+actor "Admin /\nTrener" as Staff
+actor "Klijent" as Client
+
+node "Računar trenera / admina" as N1 {
+  component "Desktop aplikacija (JavaFX)\nview (FXML) · controller · ApiClient*" as Desktop
+  component "core (biblioteka, Java 25)\nservice · dao · model · util" as CoreD
+}
+
+node "Telefon klijenta" as N2 {
+  component "Mobilna aplikacija\n(MVP: simulacija, 4 ekrana)" as Mobile
+}
+
+node "Server (za demo: isti računar, kasnije VPS)" as N3 {
+  component "REST API (Spring Boot)\ncontroller · JWT · DTO · @Scheduled" as Api
+  component "core (ista biblioteka)\nservice · dao · model · util" as CoreA
+  database "MySQL 8\n(Flyway migracije)" as DB
+  folder "Datoteke\n(PDF planovi ishrane, backup)" as Files
+}
+
+cloud "SMTP server\n(Mailtrap u demu)" as SMTP
+
+Staff - -> Desktop
+Client - -> Mobile
+
+Desktop - -> CoreD : poziva servise
+CoreD - -> DB : JDBC (faza 1:\ndirektno)
+CoreD - -> Files
+CoreD - -> SMTP
+
+Mobile - -> Api : HTTPS / JSON (JWT)
+Api - -> CoreA : poziva servise
+CoreA - -> DB : JDBC
+CoreA - -> Files
+CoreA - -> SMTP
+
+Desktop ..> Api : produkcija (faza 2):\nHTTPS umjesto direktnog\npristupa bazi
+
+note bottom of N1
+  Faza 1 (fakultet): Desktop ispunjava sve fakultetske zahtjeve
+  samostalno (JavaFX + DAO + MySQL). Trener vidi rad klijenata
+  jer oba sloja dijele istu bazu (osvježavanje u intervalima).
+end note
+
+note bottom of N3
+  Faza 2 (produkcija): ApiClient* zamjenjuje direktni pristup bazi,
+  pa desktop više ne treba MySQL pristup. Servisi su interfejsi,
+  zato ostatak koda ostaje isti.
+end note
+@enduml
+
+PlantUML version 1.2020.02(Sun Mar 01 10:22:07 UTC 2020)
+(GPL source distribution)
+Java Runtime: OpenJDK Runtime Environment
+JVM: OpenJDK 64-Bit Server VM
+Java Version: 21.0.13.1+2-1-24.04.1-Ubuntu
+Operating System: Linux
+Default Encoding: UTF-8
+Language: en
+Country: US
+--></g></svg>
