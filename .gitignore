@@ -1,4 +1,5 @@
 taget/
+*/target/
 .idea/
 *.iml
 .env

@@ -1,3 +1,11 @@
+## [Unreleased]
+
+### Added
+
+### Changed
+
+### Fixed
+
 # Pregled izmjena
 
 ## U pripremi · 0.1.0
