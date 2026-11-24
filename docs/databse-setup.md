@@ -106,3 +106,41 @@ SHOW CREATE TABLE nutrition_plans;
 flyway_schema_history sadrži jedan zapis za V1__init.sql sa success = 1.
 
 broj_aplikacijskih_tabela iznosi tačno 18 (tabela users je prazna jer se prvi administrator kreira naknadno kroz aplikacijski seed).
+
+## Database Connection Infrastructure
+
+The application uses JDBC and HikariCP for MySQL
+database connectivity and connection pooling.
+
+### Required environment variables
+
+| Variable | Description |
+|---|---|
+| FP_DB_URL | JDBC connection URL |
+| FP_DB_USERNAME | Database username |
+| FP_DB_PASSWORD | Database password |
+
+### Connection pool configuration
+
+- Maximum pool size: 5
+- Minimum idle connections: 1
+- Connection timeout: 10 seconds
+- Validation timeout: 5 seconds
+
+### Transaction management
+
+The TransactionManager class manages database
+transactions using a shared JDBC connection.
+
+Successful operations are committed.
+Failed operations are rolled back.
+
+### Integration tests
+
+Integration tests use a separate test database
+configured through FP_TEST_DB_URL,
+FP_TEST_DB_USERNAME and FP_TEST_DB_PASSWORD.
+
+Run the transaction integration tests using:
+
+./mvnw -pl core -Dtest=TransactionManagerIT test
