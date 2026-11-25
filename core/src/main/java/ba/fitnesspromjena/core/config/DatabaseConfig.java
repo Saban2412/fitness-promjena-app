@@ -11,9 +11,9 @@ public final class DatabaseConfig {
             String username,
             String password
     ) {
-        this.url = requireValue(url, "FP_DB_URL");
-        this.username = requireValue(username, "FP_DB_USERNAME");
-        this.password = requireValue(password, "FP_DB_PASSWORD");
+        this.url = requireValue(url, "Database URL");
+        this.username = requireValue(username, "Database username");
+        this.password = requireValue(password, "Database password");
     }
 
     public static DatabaseConfig fromEnvironment() {
