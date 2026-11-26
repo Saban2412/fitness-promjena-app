@@ -48,3 +48,22 @@ Nakon neuspješne komande prvo ispraviti uzrok. Maven priprema desktop JAR i run
 | Uspješan build bez artefakta | Provjeriti događaj koji je pokrenuo workflow, uslov Windows joba i upload putanju. |
 
 Dokaze vezati za [zapisnik sprinta](sprints/sprint-01.md) i YouTrack. Za trajnu distribuciju priložiti provjereni ZIP uz GitHub Release.
+
+## Automatizovano integracijsko testiranje
+
+Počevši od Sprinta 2, CI proces uključuje unit i
+integracijske testove.
+
+Maven Surefire izvršava unit testove, dok Maven
+Failsafe izvršava integracijske testove tokom
+integration-test i verify faza.
+
+Integracijski testovi koriste izolovanu MySQL bazu
+koju pokreće Testcontainers. Flyway priprema strukturu
+baze prema verzionisanim migracijama.
+
+Rezultati testiranja dostupni su kroz GitHub Actions
+Artifacts u obliku testnih izvještaja.
+
+Windows distribucijski paket generiše se nakon
+uspješnog završetka CI provjera.
