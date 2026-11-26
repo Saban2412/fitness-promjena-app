@@ -1,47 +1,18 @@
 package ba.fitnesspromjena.core.util;
 
-import ba.fitnesspromjena.core.config.DatabaseConfig;
-import ba.fitnesspromjena.core.config.DataSourceFactory;
-import com.zaxxer.hikari.HikariDataSource;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
+import ba.fitnesspromjena.core.support.MySqlIntegrationTest;
+import ba.fitnesspromjena.core.support.TestDataFactory;
+
 import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class TransactionManagerIT {
-
-    private static HikariDataSource dataSource;
-
-    private static TransactionManager transactionManager;
-
-    @BeforeAll
-    static void setUp() {
-
-        DatabaseConfig config = new DatabaseConfig(
-                System.getenv("FP_TEST_DB_URL"),
-                System.getenv("FP_TEST_DB_USERNAME"),
-                System.getenv("FP_TEST_DB_PASSWORD")
-        );
-
-        dataSource = DataSourceFactory.create(config);
-
-        transactionManager = new TransactionManager(dataSource);
-    }
-
-    @AfterAll
-    static void tearDown() {
-
-        if (dataSource != null) {
-            dataSource.close();
-        }
-    }
+class TransactionManagerIT extends MySqlIntegrationTest {
 
     @Test
     void shouldObtainValidConnection() throws SQLException {
@@ -55,12 +26,15 @@ class TransactionManagerIT {
     @Test
     void shouldCommitSuccessfulTransaction() throws SQLException {
 
-        String email = UUID.randomUUID() + "@example.com";
+        String email = TestDataFactory.uniqueEmail();
 
         try {
             transactionManager.execute(connection -> {
 
-                insertUser(connection, email);
+                TestDataFactory.insertPendingClientUser(
+                        connection,
+                        email
+                );
 
                 return null;
             });
@@ -75,16 +49,22 @@ class TransactionManagerIT {
     @Test
     void shouldRollbackFailedTransaction() throws SQLException {
 
-        String email = UUID.randomUUID() + "@example.com";
+        String email = TestDataFactory.uniqueEmail();
 
         try {
             SQLException exception = assertThrows(
                     SQLException.class,
                     () -> transactionManager.execute(connection -> {
 
-                        insertUser(connection, email);
+                        TestDataFactory.insertPendingClientUser(
+                                connection,
+                                email
+                        );
 
-                        insertUser(connection, email);
+                        TestDataFactory.insertPendingClientUser(
+                                connection,
+                                email
+                        );
 
                         return null;
                     })
@@ -99,24 +79,31 @@ class TransactionManagerIT {
         }
     }
 
-    private void insertUser(
-            Connection connection,
-            String email
-    ) throws SQLException {
+    @Test
+    void shouldRollbackOnRuntimeException() throws SQLException {
 
-        String sql = """
-                INSERT INTO users
-                    (role, first_name, last_name, email, status)
-                VALUES
-                    ('CLIENT', 'Test', 'User', ?, 'PENDING')
-                """;
+        String email = TestDataFactory.uniqueEmail();
 
-        try (PreparedStatement statement =
-                     connection.prepareStatement(sql)) {
+        try {
+            assertThrows(
+                    IllegalStateException.class,
+                    () -> transactionManager.execute(connection -> {
 
-            statement.setString(1, email);
+                        TestDataFactory.insertPendingClientUser(
+                                connection,
+                                email
+                        );
 
-            statement.executeUpdate();
+                        throw new IllegalStateException(
+                                "Simulated business logic failure"
+                        );
+                    })
+            );
+
+            assertEquals(0, countUsers(email));
+
+        } finally {
+            deleteUser(email);
         }
     }
 
@@ -145,7 +132,10 @@ class TransactionManagerIT {
 
     private void deleteUser(String email) throws SQLException {
 
-        String sql = "DELETE FROM users WHERE email = ?";
+        String sql = """
+                DELETE FROM users
+                WHERE email = ?
+                """;
 
         try (Connection connection = dataSource.getConnection();
              PreparedStatement statement =
