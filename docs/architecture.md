@@ -44,3 +44,53 @@ flowchart TD
 ## Pregled dijagrama
 
 Uz svaku reviziju usporediti ER s migracijama, use case s korisničkim tokovima i UML sa stvarnim klasama. Za S1-3 evidentirati odobrenu reviziju dijagrama u zapisniku sprinta. Gornji prikaz opisuje zavisnosti modula.
+
+## DAO sloj i pristup korisničkim nalozima
+
+Modul `core` koristi DAO (Data Access Object) obrazac za pristup
+relacionoj bazi podataka.
+
+Interfejs `UserDao` definiše operacije upisa, pronalaska korisnika
+prema identifikatoru i e-mail adresi te ažuriranja osnovnih podataka
+profila.
+
+Klasa `JdbcUserDao` implementira navedene operacije koristeći JDBC
+i parametrizovane SQL upite.
+
+### Upravljanje transakcijama
+
+DAO metode primaju postojeći `Connection` objekat.
+
+Upravljanje transakcijama pripada komponenti `TransactionManager`.
+DAO metode ne izvršavaju commit ili rollback i ne zatvaraju
+konekciju koju su primile od pozivaoca.
+
+PreparedStatement i ResultSet objekti zatvaraju se korištenjem
+try-with-resources konstrukcije.
+
+### Korisnički nalozi
+
+Model `User` predstavlja zapis iz tabele `users`.
+
+Podržane uloge su ADMIN, TRAINER i CLIENT.
+Podržani statusi su PENDING, ACTIVE i BLOCKED.
+
+Korisnički nalog u statusu PENDING može postojati bez
+e-mail adrese i pristupnih podataka do završetka aktivacije.
+
+### Jedinstvenost e-mail adrese
+
+Jedinstvenost e-mail adrese osigurana je ograničenjem
+`uq_users_email` u bazi podataka.
+
+JdbcUserDao prepoznaje kršenje ovog ograničenja i prijavljuje
+DuplicateEmailException.
+
+### Testiranje
+
+Integracijski testovi JdbcUserDaoIT koriste izolovanu MySQL bazu
+pokrenutu putem Testcontainers infrastrukture.
+
+Testovi obuhvataju upis i učitavanje korisnika, mapiranje uloga,
+kontrolu duplikata, ažuriranje profila i ponašanje DAO sloja
+unutar transakcije.

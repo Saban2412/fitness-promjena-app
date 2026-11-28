@@ -2,6 +2,11 @@
 
 ### Added
 
+- User account model with role and status enums.
+- JDBC-based user account persistence and lookup.
+- Controlled duplicate email handling.
+- MySQL integration tests for user account persistence.
+
 ### Changed
 
 ### Fixed
