@@ -61,6 +61,11 @@
             <artifactId>flyway-mysql</artifactId>
             <scope>test</scope>
         </dependency>
+
+        <dependency>
+            <groupId>com.password4j</groupId>
+            <artifactId>password4j</artifactId>
+        </dependency>
     </dependencies>
 
     <build>
