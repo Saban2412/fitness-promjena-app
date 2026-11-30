@@ -12,6 +12,13 @@
 - Authenticated user identity model.
 - Pending and blocked account login restrictions.
 - Unit and integration tests for authentication.
+- Centralized role-based access policy.
+- Desktop session lifecycle management.
+- Authentication and authorization exceptions.
+- Protected trainer account operation.
+- Current account status verification.
+- Session and authorization unit tests.
+- Protected service integration tests.
 
 ### Changed
 

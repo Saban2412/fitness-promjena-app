@@ -142,3 +142,58 @@ provjere lozinki.
 AccountServiceIT pokriva kreiranje naloga, autentifikaciju,
 duplikate e-mail adresa, statuse korisnika i transakcijski
 rollback.
+
+## Sesija i kontrola pristupa
+
+Desktop aplikacija koristi SessionContext za čuvanje
+identiteta trenutno prijavljenog korisnika u memoriji.
+
+Jedna instanca SessionContext dijeli se između JavaFX
+kontrolera tokom životnog ciklusa desktop aplikacije.
+
+Nakon uspješne autentifikacije u sesiju se sprema
+AuthenticatedUser objekat koji sadrži identifikator
+korisnika i njegovu ulogu.
+
+Odjavom korisnika trenutno sačuvani identitet se uklanja.
+
+### AccessPolicy
+
+Modul core sadrži AccessPolicy komponentu koja definiše
+pravila pristupa zaštićenim operacijama.
+
+Svaka zaštićena servisna operacija prima AuthenticatedUser
+i provjerava odgovarajuće ovlaštenje prije izvršavanja.
+
+Podržane operacije u Sprintu 2 uključuju:
+
+- VIEW_TRAINER_HOME
+- CREATE_TRAINER
+- CREATE_CLIENT
+- RUN_BACKUP
+
+Neprijavljeni korisnik dobija
+AuthenticationRequiredException.
+
+Korisnik bez odgovarajućeg ovlaštenja dobija
+AccessDeniedException.
+
+### Provjera trenutnog stanja naloga
+
+Zaštićena operacija čitanja imena prijavljenog trenera
+provjerava trenutnu ulogu i status korisnika u bazi.
+
+Podaci o korisniku dohvaćaju se korištenjem identifikatora
+iz autentifikovanog identiteta.
+
+Operacije nad podacima drugih korisnika zahtijevaju
+dodatnu provjeru vlasništva ili povezanosti korisnika.
+
+### Granice modula
+
+SessionContext pripada desktop modulu.
+
+AuthenticatedUser i AccessPolicy pripadaju core modulu.
+
+Budući REST API koristiće identitet dobijen provjerom
+pristupnog tokena za pozivanje istih poslovnih servisa.
