@@ -139,4 +139,107 @@ class AccountServiceIT extends MySqlIntegrationTest {
                 hash, status, until, null, null, null);
         tx.execute(c -> users.insert(c, user));
     }
+    @Test
+    void trainerReadsOwnDisplayName() throws SQLException {
+
+        create(login, PASSWORD);
+
+        AuthenticatedUser actor = service
+                .authenticate(login, PASSWORD)
+                .orElseThrow();
+
+        assertEquals(
+                "Test Trener",
+                service.trainerDisplayName(actor)
+        );
+    }
+    @Test
+    void clientCannotReadTrainerDisplayName()
+            throws SQLException {
+
+        service.createAccount(
+                UserRole.CLIENT,
+                "Test",
+                "Klijent",
+                login,
+                PASSWORD
+        );
+
+        AuthenticatedUser actor = service
+                .authenticate(login, PASSWORD)
+                .orElseThrow();
+
+        assertThrows(
+                AccessPolicy.AccessDeniedException.class,
+                () -> service.trainerDisplayName(actor)
+        );
+    }
+    @Test
+    void anonymousCallIsRejected() {
+
+        assertThrows(
+                AccessPolicy.AuthenticationRequiredException.class,
+                () -> service.trainerDisplayName(null)
+        );
+    }
+    @Test
+    void staleRoleCannotOverrideDatabaseRole()
+            throws SQLException {
+
+        long id = service.createAccount(
+                UserRole.CLIENT,
+                "Test",
+                "Klijent",
+                login,
+                PASSWORD
+        );
+
+        AuthenticatedUser stale =
+                new AuthenticatedUser(
+                        id,
+                        UserRole.TRAINER
+                );
+
+        assertThrows(
+                AccessPolicy.AccessDeniedException.class,
+                () -> service.trainerDisplayName(stale)
+        );
+    }
+    @Test
+    void blockAfterLoginTakesEffectOnNextRead()
+            throws SQLException {
+
+        create(login, PASSWORD);
+
+        AuthenticatedUser actor = service
+                .authenticate(login, PASSWORD)
+                .orElseThrow();
+
+        tx.execute(connection -> {
+
+            try (var statement = connection.prepareStatement(
+                    """
+                    UPDATE users
+                    SET status = 'BLOCKED',
+                        blocked_until = NULL
+                    WHERE id = ?
+                    """
+            )) {
+
+                statement.setLong(1, actor.id());
+
+                assertEquals(
+                        1,
+                        statement.executeUpdate()
+                );
+            }
+
+            return null;
+        });
+
+        assertThrows(
+                AccessPolicy.AccessDeniedException.class,
+                () -> service.trainerDisplayName(actor)
+        );
+    }
 }
