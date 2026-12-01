@@ -19,10 +19,19 @@
 - Current account status verification.
 - Session and authorization unit tests.
 - Protected service integration tests.
+- JavaFX trainer login and logout interface.
+- FXML-based trainer home view.
+- Desktop application styling.
+- Asynchronous credential verification.
+- Login validation and error handling.
+- Session lifecycle integration.
+- Duplicate submission prevention.
+- Automated desktop authentication flow tests.
 
 ### Changed
 
 ### Fixed
+- Mock User validation fix
 
 # Pregled izmjena
 
