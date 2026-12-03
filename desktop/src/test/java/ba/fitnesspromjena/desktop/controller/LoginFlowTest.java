@@ -59,8 +59,8 @@ class LoginFlowTest implements LoginFlow.View, LoginFlow.Accounts {
         assertTrue(session.currentUser().isEmpty());
     }
 
-    @Test void wrongRolesDoNotReachHome() {
-        for (UserRole role : new UserRole[]{UserRole.ADMIN, UserRole.CLIENT}) {
+    @Test void clientCannotOpenDesktop() {
+        for (UserRole role : new UserRole[]{UserRole.CLIENT}) {
             actor = new AuthenticatedUser(8, role);
             submit();
             finish();
@@ -118,5 +118,93 @@ class LoginFlowTest implements LoginFlow.View, LoginFlow.Accounts {
         callbacks.remove().run();
         assertTrue(session.currentUser().isEmpty());
         assertNotEquals("Test Trener", screen);
+    }
+
+    private int writes;
+    private boolean duplicate;
+    private boolean revoked;
+
+    public long createTrainer(AuthenticatedUser user, String first, String last, String email,
+                              String password) throws SQLException {
+        assertEquals(UserRole.ADMIN, user.role());
+        writes++;
+        if (revoked) throw new SecurityException();
+        if (duplicate) throw new ba.fitnesspromjena.core.exception.DuplicateEmailException(
+                new SQLException("Duplicate entry", "23000", 1062));
+        return 9;
+    }
+
+    public void admin() { screen = "admin"; }
+    public void saving() { screen = "saving"; }
+    public void result(String text, boolean success) {
+        screen = success ? "created" : "error";
+        message = text;
+    }
+
+    private void loginAdmin() {
+        actor = new AuthenticatedUser(3, UserRole.ADMIN);
+        submit();
+        finish();
+        assertEquals("admin", screen);
+        assertEquals(0, reads);
+    }
+
+    private void save() {
+        flow.createTrainer("Test", "Trener", "new@example.com", "test only", "test only");
+    }
+
+    @Test void adminCreatesOnceAndKeepsSession() {
+        loginAdmin();
+        save();
+        save();
+        assertEquals(1, jobs.size());
+        finish();
+        assertEquals(1, writes);
+        assertEquals("created", screen);
+        assertEquals(actor, session.currentUser().orElseThrow());
+    }
+
+    @Test void passwordMismatchDoesNotSubmit() {
+        loginAdmin();
+        flow.createTrainer("Test", "Trener", "new@example.com", "one", "two");
+        assertEquals("error", screen);
+        assertTrue(jobs.isEmpty());
+    }
+
+    @Test void duplicateAllowsCorrection() {
+        loginAdmin();
+        duplicate = true;
+        save();
+        finish();
+        assertEquals("error", screen);
+        assertTrue(message.contains("zauzeta"));
+        assertTrue(session.currentUser().isPresent());
+    }
+
+    @Test void revokedAdminIsSignedOut() {
+        loginAdmin();
+        revoked = true;
+        save();
+        finish();
+        assertTrue(session.currentUser().isEmpty());
+        assertEquals("login", screen);
+    }
+
+    @Test void lateSaveDoesNotReopenAdminScreen() {
+        loginAdmin();
+        save();
+        jobs.remove().run();
+        flow.logout();
+        callbacks.remove().run();
+        assertEquals("login", screen);
+        assertTrue(session.currentUser().isEmpty());
+    }
+
+    @Test void trainerCannotSubmitAdminForm() {
+        submit();
+        finish();
+        save();
+        assertTrue(jobs.isEmpty());
+        assertEquals(0, writes);
     }
 }

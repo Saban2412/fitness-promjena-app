@@ -4,6 +4,8 @@ import ba.fitnesspromjena.core.service.AccessPolicy;
 import ba.fitnesspromjena.core.service.AuthenticatedUser;
 import ba.fitnesspromjena.desktop.session.SessionContext;
 
+import ba.fitnesspromjena.core.exception.DuplicateEmailException;
+import ba.fitnesspromjena.core.model.UserRole;
 import java.sql.SQLException;
 import java.util.Optional;
 import java.util.concurrent.Executor;
@@ -11,6 +13,8 @@ import java.util.concurrent.Executor;
 // Public methods and completion callbacks run on the FX thread.
 public final class LoginFlow {
     public interface Accounts {
+        long createTrainer(AuthenticatedUser actor, String first, String last, String email, String password)
+                throws SQLException;
         Optional<AuthenticatedUser> authenticate(String email, String password) throws SQLException;
         String trainerDisplayName(AuthenticatedUser trainer) throws SQLException;
     }
@@ -19,6 +23,9 @@ public final class LoginFlow {
         void login(String message);
         void pending();
         void home(String name);
+        void admin();
+        void saving();
+        void result(String message, boolean success);
     }
 
     private final SessionContext session;
@@ -49,19 +56,63 @@ public final class LoginFlow {
         view.pending();
         worker.execute(() -> {
             try {
-                var trainer = AccessPolicy.require(accounts.authenticate(email, password).orElse(null),
-                        AccessPolicy.Action.VIEW_TRAINER_HOME);
-                String name = accounts.trainerDisplayName(trainer);
-                complete(attempt, () -> {
-                    session.start(trainer);
-                    view.home(name);
-                });
+                var actor = accounts.authenticate(email, password)
+                        .orElseThrow(AccessPolicy.AuthenticationRequiredException::new);
+                if (actor.role() == UserRole.ADMIN) {
+                    AccessPolicy.require(actor, AccessPolicy.Action.CREATE_TRAINER);
+                    complete(attempt, () -> {
+                        session.start(actor);
+                        view.admin();
+                    });
+                } else {
+                    AccessPolicy.require(actor, AccessPolicy.Action.VIEW_TRAINER_HOME);
+                    String name = accounts.trainerDisplayName(actor);
+                    complete(attempt, () -> {
+                        session.start(actor);
+                        view.home(name);
+                    });
+                }
             } catch (AccessPolicy.AuthenticationRequiredException | AccessPolicy.AccessDeniedException denied) {
-                complete(attempt, () -> view.login("Prijava nije uspjela. Provjerite podatke trenerskog naloga."));
+                complete(attempt, () -> view.login("Prijava nije uspjela. Provjerite podatke naloga."));
             } catch (SQLException | RuntimeException failure) {
                 System.getLogger(LoginFlow.class.getName()).log(System.Logger.Level.WARNING,
                         "Login service failure: " + failure.getClass().getSimpleName());
                 complete(attempt, () -> view.login("Prijava trenutno nije dostupna. Pokušajte ponovo."));
+            }
+        });
+    }
+
+    public void createTrainer(String first, String last, String email, String password, String confirmation) {
+        if (closed || pending) return;
+        var actor = session.currentUser().orElse(null);
+        if (actor == null || actor.role() != UserRole.ADMIN) {
+            logout();
+            return;
+        }
+        if (password == null || !password.equals(confirmation)) {
+            view.result("Lozinke se ne podudaraju.", false);
+            return;
+        }
+        pending = true;
+        long attempt = ++generation;
+        view.saving();
+        worker.execute(() -> {
+            try {
+                accounts.createTrainer(actor, first, last, email, password);
+                complete(attempt, () -> view.result("Nalog je kreiran. Trener se može prijaviti.", true));
+            } catch (DuplicateEmailException duplicate) {
+                complete(attempt, () -> view.result("Ova e-mail adresa je već zauzeta.", false));
+            } catch (SecurityException denied) {
+                complete(attempt, () -> {
+                    invalidate();
+                    view.login("Pristup je odbijen. Prijavite se ponovo.");
+                });
+            } catch (IllegalArgumentException invalid) {
+                complete(attempt, () -> view.result("Provjerite ime, prezime, e-mail i dužinu lozinke.", false));
+            } catch (SQLException | RuntimeException failure) {
+                System.getLogger(LoginFlow.class.getName()).log(System.Logger.Level.WARNING,
+                        "Trainer creation failure: " + failure.getClass().getSimpleName());
+                complete(attempt, () -> view.result("Provjerite stanje naloga prije novog pokušaja.", false));
             }
         });
     }
