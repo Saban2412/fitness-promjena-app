@@ -227,3 +227,49 @@ korisnički podaci.
 
 Zakašnjeli rezultati prethodnih pokušaja prijave
 zanemaruju se nakon odjave ili zatvaranja aplikacije.
+
+## Administratorsko kreiranje trenerskih naloga
+
+Administrator koristi desktop aplikaciju za kreiranje
+novih trenerskih naloga.
+
+Nakon uspješne autentifikacije aplikacija određuje
+odgovarajući prikaz na osnovu korisničke uloge.
+
+TrainerService upravlja kreiranjem trenerskog naloga.
+
+### Autorizacija
+
+Operacija zahtijeva CREATE_TRAINER ovlaštenje.
+
+Prije upisa podataka provjeravaju se trenutna uloga
+i status administratora u bazi podataka.
+
+### Transakcijsko kreiranje naloga
+
+Kreiranje korisnika i trenerskog profila izvršava se
+u okviru jedne JDBC transakcije.
+
+Prvi upis kreira zapis u tabeli users.
+
+Drugi upis kreira povezani zapis u tabeli trainers.
+
+U slučaju greške TransactionManager poništava
+neuspješnu transakciju.
+
+### Upravljanje lozinkama
+
+Validacija i hashiranje lozinke koriste postojeću
+AccountService i PasswordHasher implementaciju.
+
+Jedinstvenost e-mail adrese garantuje uq_users_email.
+
+### Desktop interfejs
+
+Administrator može kreirati trenerski nalog kroz
+JavaFX formu.
+
+Operacija se izvršava u pozadinskoj niti.
+
+Nakon uspješnog kreiranja administrator ostaje
+prijavljen i može nastaviti s radom.

@@ -27,6 +27,13 @@
 - Session lifecycle integration.
 - Duplicate submission prevention.
 - Automated desktop authentication flow tests.
+- Administrator desktop authentication.
+- Administrator trainer creation form.
+- Transactional trainer account and profile creation.
+- Development administrator initialization utility.
+- Duplicate trainer email handling.
+- Trainer creation authorization tests.
+- Administrator desktop interaction tests.
 
 ### Changed
 
