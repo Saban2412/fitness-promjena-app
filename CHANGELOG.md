@@ -34,6 +34,14 @@
 - Duplicate trainer email handling.
 - Trainer creation authorization tests.
 - Administrator desktop interaction tests.
+- Create pending client accounts.
+- Associate clients with authenticated trainers.
+- Generate and hash activation codes.
+- Validate expiration and failed attempts.
+- Activate client accounts with credentials.
+- Prevent activation code reuse.
+- Support activation code replacement.
+- Handle concurrent activation requests.
 
 ### Changed
 
