@@ -3,3 +3,8 @@ taget/
 .idea/
 *.iml
 .env
+
+# FP-19 local MySQL exports
+FP-*.sql
+FP-*.part
+.mylogin.cnf
