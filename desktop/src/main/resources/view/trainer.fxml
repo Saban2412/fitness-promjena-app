@@ -38,8 +38,9 @@
         </VBox>
         <VBox fx:id="adminPane" alignment="CENTER_LEFT" spacing="12" maxWidth="475" visible="false" managed="false">
             <HBox alignment="CENTER_LEFT">
-                <Label text="ADMINISTRATOR" styleClass="badge"/>
+                <Label text="ADMIN" styleClass="badge"/>
                 <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="backupButton" styleClass="link" text="Backup baze" onAction="#backup"/>
                 <Button fx:id="adminLogout" styleClass="link" text="Odjavi se" onAction="#logout"/>
             </HBox>
             <Label text="Novi trener" styleClass="title"/>

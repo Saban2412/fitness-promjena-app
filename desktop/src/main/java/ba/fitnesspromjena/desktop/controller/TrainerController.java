@@ -22,6 +22,37 @@ public final class TrainerController implements LoginFlow.View {
     @FXML private Label feedback;
     @FXML private Button saveButton;
     @FXML private Button adminLogout;
+    @FXML private Button backupButton;
+
+    @FXML private void backup() {
+        flow.backup();
+    }
+
+    private void backupBusy(boolean busy) {
+        fields.setDisable(busy);
+        adminLogout.setDisable(busy);
+        backupButton.setDisable(busy);
+        backupButton.setText(busy ? "Kopiram…" : "Backup baze");
+    }
+
+    @Override public void backingUp() {
+        backupBusy(true);
+    }
+
+    @Override public void backupResult(String text, boolean success) {
+        backupBusy(false);
+        var dialog = new Alert(success ? Alert.AlertType.INFORMATION : Alert.AlertType.ERROR);
+        dialog.initOwner(adminPane.getScene().getWindow());
+        dialog.setTitle("Backup baze");
+        dialog.setHeaderText(success ? "Kopija je sačuvana" : "Problem pri izradi kopije");
+        var details = new TextArea(text);
+        details.setEditable(false);
+        details.setWrapText(true);
+        details.setPrefRowCount(4);
+        details.setPrefColumnCount(40);
+        dialog.getDialogPane().setContent(details);
+        dialog.showAndWait();
+    }
 
     private LoginFlow flow;
 
@@ -102,6 +133,7 @@ public final class TrainerController implements LoginFlow.View {
     }
 
     @Override public void saving() {
+        backupButton.setDisable(true);
         fields.setDisable(true);
         adminLogout.setDisable(true);
         saveButton.setText("Kreiram nalog…");
@@ -109,8 +141,7 @@ public final class TrainerController implements LoginFlow.View {
     }
 
     @Override public void result(String text, boolean success) {
-        fields.setDisable(false);
-        adminLogout.setDisable(false);
+        backupBusy(false);
         saveButton.setText("Kreiraj nalog");
         feedback.getStyleClass().removeAll("error", "success");
         feedback.getStyleClass().add(success ? "success" : "error");

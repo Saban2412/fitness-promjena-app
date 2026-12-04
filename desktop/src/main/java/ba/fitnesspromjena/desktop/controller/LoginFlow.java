@@ -8,11 +8,14 @@ import ba.fitnesspromjena.core.exception.DuplicateEmailException;
 import ba.fitnesspromjena.core.model.UserRole;
 import java.sql.SQLException;
 import java.util.Optional;
+import java.nio.file.Path;
+import ba.fitnesspromjena.core.service.BackupService;
 import java.util.concurrent.Executor;
 
 // Public methods and completion callbacks run on the FX thread.
 public final class LoginFlow {
     public interface Accounts {
+        Path backup(AuthenticatedUser actor) throws SQLException, BackupService.Failure;
         long createTrainer(AuthenticatedUser actor, String first, String last, String email, String password)
                 throws SQLException;
         Optional<AuthenticatedUser> authenticate(String email, String password) throws SQLException;
@@ -25,6 +28,8 @@ public final class LoginFlow {
         void home(String name);
         void admin();
         void saving();
+        void backingUp();
+        void backupResult(String message, boolean success);
         void result(String message, boolean success);
     }
 
@@ -113,6 +118,33 @@ public final class LoginFlow {
                 System.getLogger(LoginFlow.class.getName()).log(System.Logger.Level.WARNING,
                         "Trainer creation failure: " + failure.getClass().getSimpleName());
                 complete(attempt, () -> view.result("Provjerite stanje naloga prije novog pokušaja.", false));
+            }
+        });
+    }
+
+    public void backup() {
+        if (closed || pending) return;
+        var actor = session.currentUser().orElse(null);
+        if (actor == null || actor.role() != UserRole.ADMIN) {
+            logout();
+            return;
+        }
+        pending = true;
+        long attempt = ++generation;
+        view.backingUp();
+        worker.execute(() -> {
+            try {
+                Path path = accounts.backup(actor);
+                complete(attempt, () -> view.backupResult(path.toString(), true));
+            } catch (SecurityException denied) {
+                complete(attempt, () -> {
+                    invalidate();
+                    view.login("Pristup je odbijen. Prijavite se ponovo.");
+                });
+            } catch (BackupService.Failure failure) {
+                complete(attempt, () -> view.backupResult(failure.getMessage(), false));
+            } catch (SQLException | RuntimeException failure) {
+                complete(attempt, () -> view.backupResult("Provjerite vezu s bazom i direktorij kopija.", false));
             }
         });
     }

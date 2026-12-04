@@ -149,6 +149,76 @@ class LoginFlowTest implements LoginFlow.View, LoginFlow.Accounts {
         assertEquals(0, reads);
     }
 
+    private int exports;
+    public java.nio.file.Path backup(AuthenticatedUser user) throws SQLException {
+        assertEquals(actor, user);
+        exports++;
+        if (revoked) throw new SecurityException();
+        if (offline) throw new SQLException("PRIVATE");
+        return java.nio.file.Path.of("test.sql");
+    }
+    public void backingUp() { screen = "exporting"; }
+    public void backupResult(String text, boolean ok) {
+        screen = ok ? "exported" : "failed";
+        message = text;
+    }
+
+    @Test void adminBackupRunsOnceOffUiAndBlocksSave() {
+        loginAdmin();
+        flow.backup();
+        flow.backup();
+        save();
+        assertEquals(1, jobs.size());
+        assertEquals(0, exports);
+        assertEquals("exporting", screen);
+        finish();
+        assertEquals(1, exports);
+        assertEquals("test.sql", message);
+        assertEquals("exported", screen);
+        assertTrue(session.currentUser().isPresent());
+    }
+
+    @Test void guestsAndTrainersCannotStartBackup() {
+        flow.backup();
+        assertTrue(jobs.isEmpty());
+        submit();
+        finish();
+        flow.backup();
+        assertTrue(jobs.isEmpty());
+        assertEquals(0, exports);
+    }
+
+    @Test void backupErrorIsSanitizedAndRetryWorks() {
+        loginAdmin();
+        offline = true;
+        flow.backup();
+        finish();
+        assertEquals("failed", screen);
+        assertFalse(message.contains("PRIVATE"));
+        offline = false;
+        flow.backup();
+        finish();
+        assertEquals("exported", screen);
+    }
+
+    @Test void revokedBackupSessionIsCleared() {
+        loginAdmin();
+        revoked = true;
+        flow.backup();
+        finish();
+        assertTrue(session.currentUser().isEmpty());
+        assertEquals("login", screen);
+    }
+
+    @Test void closingDiscardsLateBackupPath() {
+        loginAdmin();
+        flow.backup();
+        jobs.remove().run();
+        flow.close();
+        callbacks.remove().run();
+        assertNotEquals("test.sql", message);
+    }
+
     private void save() {
         flow.createTrainer("Test", "Trener", "new@example.com", "test only", "test only");
     }
