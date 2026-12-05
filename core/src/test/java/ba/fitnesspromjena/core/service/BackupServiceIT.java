@@ -11,7 +11,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
-import java.util.UUID;
+import static ba.fitnesspromjena.core.support.TestDataFactory.uniqueEmail;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -27,7 +27,7 @@ class BackupServiceIT extends MySqlIntegrationTest {
     }
 
     private AuthenticatedUser actor(UserRole role) throws SQLException {
-        long id = accounts.createAccount(role, "Test", "Backup", UUID.randomUUID() + "@example.com",
+        long id = accounts.createAccount(role, "Test", "Backup", uniqueEmail(),
                 "For tests only 2026!");
         return new AuthenticatedUser(id, role);
     }

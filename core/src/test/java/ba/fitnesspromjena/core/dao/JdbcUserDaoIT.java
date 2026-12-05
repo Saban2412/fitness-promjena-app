@@ -10,12 +10,9 @@ import org.junit.jupiter.api.Test;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
-import java.util.UUID;
+import static ba.fitnesspromjena.core.support.TestDataFactory.uniqueEmail;
 
 import static org.junit.jupiter.api.Assertions.*;
-
-// Dodati isti import za MySqlIntegrationTest
-// koji već koristi TransactionManagerIT.
 
 class JdbcUserDaoIT extends MySqlIntegrationTest {
 
@@ -74,7 +71,7 @@ class JdbcUserDaoIT extends MySqlIntegrationTest {
             assertTrue(
                     userDao.findByEmail(
                             connection,
-                            randomEmail()
+                            uniqueEmail()
                     ).isEmpty()
             );
         }
@@ -146,7 +143,7 @@ class JdbcUserDaoIT extends MySqlIntegrationTest {
                     UserRole.CLIENT,
                     "Test",
                     "Client",
-                    randomEmail(),
+                    uniqueEmail(),
                     null,
                     null,
                     UserStatus.ACTIVE,
@@ -277,7 +274,7 @@ class JdbcUserDaoIT extends MySqlIntegrationTest {
                 UserRole.CLIENT,
                 "Blocked",
                 "Client",
-                randomEmail(),
+                uniqueEmail(),
                 null,
                 "test-only-hash",
                 UserStatus.BLOCKED,
@@ -335,7 +332,7 @@ class JdbcUserDaoIT extends MySqlIntegrationTest {
                 role,
                 "Test",
                 "User",
-                randomEmail(),
+                uniqueEmail(),
                 null,
                 "test-only-hash",
                 UserStatus.ACTIVE,
@@ -346,7 +343,4 @@ class JdbcUserDaoIT extends MySqlIntegrationTest {
         );
     }
 
-    private String randomEmail() {
-        return UUID.randomUUID() + "@example.com";
-    }
 }

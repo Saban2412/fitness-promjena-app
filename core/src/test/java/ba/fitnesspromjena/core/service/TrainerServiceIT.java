@@ -4,31 +4,28 @@ import ba.fitnesspromjena.core.dao.JdbcUserDao;
 import ba.fitnesspromjena.core.exception.DuplicateEmailException;
 import ba.fitnesspromjena.core.model.UserRole;
 import ba.fitnesspromjena.core.support.MySqlIntegrationTest;
-import ba.fitnesspromjena.core.util.TransactionManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import java.sql.SQLException;
 import java.util.Locale;
-import java.util.UUID;
+import static ba.fitnesspromjena.core.support.TestDataFactory.uniqueEmail;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class TrainerServiceIT extends MySqlIntegrationTest {
-    private final String target = UUID.randomUUID() + "@example.com";
+    private final String target = uniqueEmail();
     private static final String PASSWORD = "Generated for tests 123!";
     private final JdbcUserDao users = new JdbcUserDao();
-    private TransactionManager tx;
     private AccountService accounts;
     private TrainerService trainers;
 
     @BeforeEach void setupTrainerService() {
-        tx = new TransactionManager(dataSource);
-        accounts = new AccountService(tx, users);
-        trainers = new TrainerService(tx, users, accounts);
+        accounts = new AccountService(transactionManager, users);
+        trainers = new TrainerService(transactionManager, users, accounts);
     }
 
     private AuthenticatedUser login(UserRole role) throws SQLException {
-        String email = UUID.randomUUID() + "@example.com";
+        String email = uniqueEmail();
         accounts.createAccount(role, "Test", "Actor", email, PASSWORD);
         return accounts.authenticate(email, PASSWORD).orElseThrow();
     }
@@ -38,7 +35,7 @@ class TrainerServiceIT extends MySqlIntegrationTest {
     }
 
     private void checkRows(int expected) throws SQLException {
-        tx.execute(c -> {
+        transactionManager.execute(c -> {
             try (var q = c.prepareStatement("""
                     SELECT COUNT(u.id), COUNT(t.user_id)
                     FROM users u LEFT JOIN trainers t ON t.user_id = u.id WHERE u.email = ?
@@ -94,7 +91,7 @@ class TrainerServiceIT extends MySqlIntegrationTest {
 
     @Test void blockedAdminCannotWrite() throws SQLException {
         var admin = login(UserRole.ADMIN);
-        tx.execute(c -> {
+        transactionManager.execute(c -> {
             try (var q = c.prepareStatement("UPDATE users SET status='BLOCKED', blocked_until=NULL WHERE id=?")) {
                 q.setLong(1, admin.id());
                 assertEquals(1, q.executeUpdate());
@@ -108,7 +105,7 @@ class TrainerServiceIT extends MySqlIntegrationTest {
     @Test void failedProfileInsertRollsBackUser() throws SQLException {
         var admin = login(UserRole.ADMIN);
         var error = new SQLException("Simulated failure");
-        var broken = new TrainerService(tx, users, accounts, (c, id) -> {
+        var broken = new TrainerService(transactionManager, users, accounts, (c, id) -> {
             assertTrue(users.findById(c, id).isPresent());
             throw error;
         });
