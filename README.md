@@ -2,9 +2,11 @@
 
 Fitness Promjena je projekat za online saradnju trenera i klijenta. Trener priprema trening iz šablona i dodjeljuje ga klijentu. Klijent kroz mobilnu simulaciju evidentira početak i ishod treninga. Trener na desktopu prati rezultate i napredak.
 
-## Šta demonstriramo u Sprintu 1
+## Sprint 2 · v0.2.0
 
-Cilj prvog izdanja je pokazati da drugi član tima može izgraditi projekat, pripremiti razvojnu bazu i otvoriti početni JavaFX prozor iz preuzetog paketa. Prijava i upravljanje nalozima planirani su za Sprint 2.
+Desktop podržava prijavu i odjavu administratora i trenera. Administrator kreira trenera i može izvesti lokalnu MySQL bazu. Core podržava kreiranje i aktivaciju klijenata. Klijentski interfejs, treninzi i mobilna simulacija su planirane funkcije.
+
+Prije prijave pripremite [lokalnu bazu](docs/database-setup.md), aktivan testni nalog i varijable `FP_DB_URL`, `FP_DB_USERNAME`, `FP_DB_PASSWORD` u okruženju procesa koji pokreće aplikaciju. Za backup slijedite [FP-19](docs/fp-19.md). Paket ne uključuje MySQL server ni mysqldump. Za integracijske testove potreban je Docker.
 
 ## Pokretanje preuzetog paketa na Windowsu x64
 
@@ -34,9 +36,11 @@ Postupak pripreme MySQL baze i Flyway migracije opisan je u [uputama za bazu](do
 
 ## Dokumentacija
 
+- [Sprint 2 · review i retrospektiva](docs/sprints/sprint-02.md)
+- [Objava v0.2.0](docs/release-0.2.0.md)
 - [Opseg proizvoda i arhitektura](docs/architecture.md)
 - [Scrum, tim i pravila rada](docs/methodology.md)
 - [Build, testovi i distribucija](docs/ci-cd.md)
 - [Sprint 1 — Review i retrospektiva](docs/sprints/sprint-01.md)
-- [Postupak objave verzije](docs/release.md)
+- [Postupak objave v0.1.0](docs/release.md)
 - [Pregled izmjena](CHANGELOG.md)

@@ -3,7 +3,7 @@
 Ovaj dokument opisuje postupak kreiranja prazne razvojne MySQL baze i pokretanja početne Flyway migracije (`V1__init.sql`).
 
 ## 1. Korištene verzije alata
-* **MySQL Server:** 8.0.x *(zamijeni tačnom verzijom iz `SELECT VERSION();`, npr. 8.0.40)*
+* **MySQL Server:** 8.0.x (lokalni primjer 8.0.46)
 * **Flyway CLI:** 10.20.0 (Redgate Community Edition)
 * **JDBC Driver:** MySQL Connector/J (`mysql-connector-j-x.x.x.jar` — uključen u `drivers/` direktorij Flyway CLI instalacije)
 * **Migracijska skripta:** `core/src/main/resources/db/migration/V1__init.sql`
@@ -135,46 +135,14 @@ transactions using a shared JDBC connection.
 Successful operations are committed.
 Failed operations are rolled back.
 
-### Integration tests
+## Testovi od Sprinta 2
 
-Integration tests use a separate test database
-configured through FP_TEST_DB_URL,
-FP_TEST_DB_USERNAME and FP_TEST_DB_PASSWORD.
+Pokreni Docker Desktop sa Linux kontejnerima. Testcontainers kreira izolovanu MySQL instancu, a Flyway primjenjuje migracije. MySqlIntegrationTest postavlja HikariCP i TransactionManager. Podaci iz FP_DB_* pripadaju aplikaciji. Integracijske testove pokreći bez ručnog kreiranja testne baze i bez FP_TEST_DB_* postavki.
 
-Run the transaction integration tests using:
+| Opseg | Windows PowerShell | Linux |
+|---|---|---|
+| Unit | `.\mvnw.cmd clean test` | `./mvnw clean test` |
+| Transakcije | `.\mvnw.cmd -pl core "-Dit.test=TransactionManagerIT" verify` | `./mvnw -pl core -Dit.test=TransactionManagerIT verify` |
+| Svi moduli i integracije | `.\mvnw.cmd clean verify` | `./mvnw clean verify` |
 
-./mvnw -pl core -Dtest=TransactionManagerIT test
-
-## Integracijsko testiranje
-
-Za integracijsko testiranje koristi se Testcontainers
-biblioteka koja automatski pokreće izolovanu MySQL
-instancu unutar Docker containera.
-
-Prije početka testiranja Flyway automatski primjenjuje
-sve dostupne migracije iz direktorija db/migration.
-
-### Preduslovi
-
-- JDK 25
-- Maven Wrapper
-- Pokrenut Docker Engine ili Docker Desktop
-
-### Pokretanje unit testova
-
-./mvnw clean test
-
-### Pokretanje svih testova
-
-./mvnw clean verify
-
-### Pokretanje testova transakcija
-
-./mvnw -pl core -Dit.test=TransactionManagerIT verify
-
-Testna baza se automatski kreira tokom izvršavanja
-integracijskih testova. Nakon završetka testne klase
-zatvara se HikariCP pool i zaustavlja MySQL container.
-
-Testne konekcije koriste parametre koje generiše
-Testcontainers.
+Za administratorski izvoz pročitaj [FP-19](fp-19.md). Koristi isključivo testne podatke za demonstraciju.

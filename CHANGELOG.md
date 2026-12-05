@@ -1,57 +1,17 @@
-## [Unreleased]
-
-### Added
-
-- FP-19 Admin-only MySQL exports with file checks, backup history and desktop feedback.
-- User account model with role and status enums.
-- JDBC-based user account persistence and lookup.
-- Controlled duplicate email handling.
-- MySQL integration tests for user account persistence.
-- Argon2id password hashing using Password4j.
-- User account creation and credential verification.
-- Email normalization and account input validation.
-- Authenticated user identity model.
-- Pending and blocked account login restrictions.
-- Unit and integration tests for authentication.
-- Centralized role-based access policy.
-- Desktop session lifecycle management.
-- Authentication and authorization exceptions.
-- Protected trainer account operation.
-- Current account status verification.
-- Session and authorization unit tests.
-- Protected service integration tests.
-- JavaFX trainer login and logout interface.
-- FXML-based trainer home view.
-- Desktop application styling.
-- Asynchronous credential verification.
-- Login validation and error handling.
-- Session lifecycle integration.
-- Duplicate submission prevention.
-- Automated desktop authentication flow tests.
-- Administrator desktop authentication.
-- Administrator trainer creation form.
-- Transactional trainer account and profile creation.
-- Development administrator initialization utility.
-- Duplicate trainer email handling.
-- Trainer creation authorization tests.
-- Administrator desktop interaction tests.
-- Create pending client accounts.
-- Associate clients with authenticated trainers.
-- Generate and hash activation codes.
-- Validate expiration and failed attempts.
-- Activate client accounts with credentials.
-- Prevent activation code reuse.
-- Support activation code replacement.
-- Handle concurrent activation requests.
-
-### Changed
-
-### Fixed
-- Mock User validation fix
-
 # Pregled izmjena
 
-## U pripremi · 0.1.0
+## [Unreleased]
+
+## [0.2.0] · Sprint 2
+
+- FP-11–FP-13 · JDBC, HikariCP, transakcije, korisnički DAO i izolovani MySQL testovi.
+- FP-14–FP-16 · Argon2id, validacija naloga, uloge, sesija, prijava i odjava trenera.
+- FP-17 · Administratorsko kreiranje trenera u jednoj transakciji.
+- FP-18 · Klijentski nalog, veza s trenerom i jednokratni aktivacijski kod u core modulu.
+- FP-19 · Pokretanje izvoza lokalne baze uz provjeru ovlaštenja i evidenciju rezultata.
+- FP-20 · Zajednički testni podaci, test cijelog toka naloga, desktop CI izvještaji i upute za izdanje.
+
+## [0.1.0] · Sprint 1
 
 Cilj prvog izdanja je provjeriti razvojno okruženje, automatizovanu izgradnju i distribuciju početnog desktop ekrana. Prije objave zadržati potvrđene stavke i upisati datum izdanja.
 
