@@ -11,7 +11,7 @@
     <parent>
         <groupId>ba.fitnesspromjena</groupId>
         <artifactId>fitness-promjena</artifactId>
-        <version>0.2.0-SNAPSHOT</version>
+        <version>0.2.0</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
@@ -34,7 +34,6 @@
         <dependency>
             <groupId>com.mysql</groupId>
             <artifactId>mysql-connector-j</artifactId>
-            <version>26.10.0</version>
             <scope>runtime</scope>
         </dependency>
 

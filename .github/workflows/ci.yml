@@ -45,6 +45,7 @@ jobs:
           path: |
             core/target/surefire-reports/
             core/target/failsafe-reports/
+            desktop/target/surefire-reports/
           if-no-files-found: warn
           retention-days: 14
 
