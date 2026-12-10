@@ -5,7 +5,7 @@
 .wordmark { -fx-text-fill: white; -fx-font-size: 16px; }
 .headline { -fx-text-fill: white; -fx-font-size: 42px; }
 .footer { -fx-text-fill: #abc2bd; -fx-font-size: 11px; }
-.content { -fx-padding: 30 42; }
+.auth-content { -fx-padding: 30 42; }
 .title { -fx-text-fill: #102c2b; -fx-font-size: 34px; }
 .caption { -fx-text-fill: #173534; -fx-font-size: 14px; }
 .muted { -fx-text-fill: #496360; }
@@ -21,3 +21,33 @@
 #adminPane .link { -fx-background-color: transparent; -fx-text-fill: #285951; -fx-padding: 7; }
 #adminPane .link:hover { -fx-underline: true; }
 .success { -fx-text-fill: #125c41; -fx-font-size: 13px; -fx-font-weight: bold; }
+
+/* Trainer workspace */
+.workspace { -fx-font-size: 14px; -fx-background-color: #f3f6f4; }
+.workspace .sidebar { -fx-background-color: #102d2c; -fx-padding: 30 16 20 16; }
+.sidebar .wordmark { -fx-font-size: 15px; }
+.sidebar .section { -fx-padding: 30 10 4 10; -fx-text-fill: #aac2bc; -fx-font-size: 11px; -fx-font-weight: bold; }
+.sidebar .trainer-name { -fx-text-fill: white; -fx-padding: 0 10 8 10; -fx-font-weight: bold; }
+.workspace .button { -fx-padding: 11 14; }
+.workspace .nav { -fx-alignment: center-left; -fx-background-color: transparent; -fx-text-fill: #ebf4f1; -fx-padding: 14; }
+.workspace .nav:hover { -fx-background-color: #204340; }
+.workspace .nav.current { -fx-background-color: #c1f566; -fx-text-fill: #102d2c; }
+.workspace .page { -fx-padding: 22 24 18 24; }
+.workspace .page-title { -fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: #102d2c; -fx-padding: 0 0 16 0; }
+.workspace .text-field { -fx-padding: 10 12; }
+.workspace .secondary { -fx-background-color: #e0ebe5; -fx-text-fill: #17483e; }
+.workspace .secondary:hover { -fx-background-color: #d2e4da; }
+.workspace .profile-scroll, .workspace .profile-scroll > .viewport { -fx-background-color: transparent; -fx-padding: 0; }
+.workspace .card, .workspace .list-view { -fx-background-color: white; -fx-border-color: #dbe5df; -fx-border-radius: 12; -fx-background-radius: 12; -fx-padding: 6; }
+.workspace .card { -fx-padding: 18; }
+.workspace .heading { -fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #112f29; }
+.workspace .field-title, .workspace .eyebrow { -fx-text-fill: #49665d; -fx-font-size: 12px; -fx-font-weight: bold; }
+.workspace .field-title { -fx-padding: 12 0 0 0; }
+.workspace .value { -fx-text-fill: #102d2c; -fx-font-size: 15px; }
+.workspace .list-cell { -fx-padding: 12; -fx-background-radius: 8; -fx-background-color: transparent; -fx-text-fill: #193731; }
+.workspace .list-cell:filled:hover { -fx-background-color: #f0f6f1; -fx-cursor: hand; }
+.workspace .list-cell:filled:selected { -fx-background-color: #e1f6d3; -fx-text-fill: #102d2c; }
+.workspace .client-name { -fx-font-weight: bold; -fx-text-fill: #102d2c; }
+.workspace .detail { -fx-text-fill: #46645c; -fx-font-size: 12px; }
+.workspace .text-area { -fx-border-color: #b6c6c0; -fx-border-radius: 8; -fx-background-color: white; -fx-background-radius: 8; }
+.workspace .text-area:focused { -fx-border-color: #117363; }

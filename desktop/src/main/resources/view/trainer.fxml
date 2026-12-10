@@ -2,8 +2,9 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.shape.SVGPath?>
-<HBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="ba.fitnesspromjena.desktop.controller.TrainerController"
+<StackPane fx:id="shell" xmlns:fx="http://javafx.com/fxml/1" fx:controller="ba.fitnesspromjena.desktop.controller.TrainerController"
       stylesheets="@../css/trainer.css" styleClass="shell">
+    <HBox fx:id="authPane">
     <VBox styleClass="brand" prefWidth="360" minWidth="260" maxWidth="360">
         <HBox alignment="CENTER_LEFT" spacing="12">
             <SVGPath styleClass="mark" content="M0 28 L12 0 H21 L9 28 Z M15 28 L27 0 H36 L24 28 Z"/>
@@ -16,7 +17,7 @@
         <Region VBox.vgrow="ALWAYS"/>
         <Label text="UG FITNESS PROMJENA" styleClass="footer"/>
     </VBox>
-    <StackPane HBox.hgrow="ALWAYS" styleClass="content">
+    <StackPane HBox.hgrow="ALWAYS" styleClass="auth-content">
         <VBox fx:id="loginPane" alignment="CENTER_LEFT" maxWidth="390" spacing="9">
             <Label text="Prijava" styleClass="title"/>
             <Label text="Za administratore i trenere." styleClass="muted" wrapText="true"/>
@@ -28,14 +29,6 @@
             <PasswordField fx:id="password" promptText="Unesite lozinku" onAction="#submit"/>
             <Label fx:id="message" styleClass="error" minHeight="46" wrapText="true" maxWidth="Infinity"/>
             <Button fx:id="submitButton" text="Prijavi se" onAction="#submit" maxWidth="Infinity"/>
-        </VBox>
-        <VBox fx:id="homePane" alignment="CENTER_LEFT" maxWidth="390" spacing="14" visible="false" managed="false">
-            <Label text="POČETNA  /  TRENER" styleClass="badge"/>
-            <Label text="Dobro došli," styleClass="muted"/>
-            <Label fx:id="name" styleClass="title" wrapText="true" maxHeight="180"/>
-            <Region prefHeight="22"/>
-            <Button text="Katalog vježbi" onAction="#openCatalog" maxWidth="Infinity"/>
-            <Button fx:id="logoutButton" text="Odjavi se" onAction="#logout" maxWidth="Infinity"/>
         </VBox>
         <VBox fx:id="adminPane" alignment="CENTER_LEFT" spacing="12" maxWidth="475" visible="false" managed="false">
             <HBox alignment="CENTER_LEFT">
@@ -67,4 +60,5 @@
             </VBox>
         </VBox>
     </StackPane>
-</HBox>
+    </HBox>
+</StackPane>

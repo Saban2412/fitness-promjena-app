@@ -1,0 +1,98 @@
+package ba.fitnesspromjena.desktop.controller;
+
+import ba.fitnesspromjena.core.service.AuthenticatedUser;
+import ba.fitnesspromjena.core.service.ClientService;
+import ba.fitnesspromjena.core.service.ExerciseService;
+import javafx.application.Platform;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.layout.*;
+import javafx.scene.shape.SVGPath;
+
+import java.util.concurrent.Executor;
+
+public final class TrainerWorkspace extends BorderPane {
+    private final Button clients = new Button("Klijenti");
+    private final Button exercises = new Button("Vježbe");
+    private final Label title = new Label();
+    private final BorderPane content = new BorderPane();
+    private final ClientDirectory directory;
+    private final ExercisePane catalog;
+    private final PageTasks clientTasks;
+    private final PageTasks exerciseTasks;
+
+    public TrainerWorkspace(String name, AuthenticatedUser actor, ClientService clientService,
+                            ExerciseService exerciseService, Executor worker, Runnable logout) {
+        clientTasks = new PageTasks(worker, Platform::runLater, logout);
+        exerciseTasks = new PageTasks(worker, Platform::runLater, logout);
+        directory = new ClientDirectory(clientService, actor, clientTasks);
+        catalog = new ExercisePane(exerciseService, actor, exerciseTasks);
+        getStyleClass().add("workspace");
+        var mark = new SVGPath();
+        mark.setContent("M0 24 L10 0 H18 L8 24 Z M13 24 L23 0 H31 L21 24 Z");
+        mark.getStyleClass().add("mark");
+        var brand = new Label("FITNESS\nPROMJENA");
+        brand.getStyleClass().add("wordmark");
+        var logo = new HBox(10, mark, brand);
+        logo.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        var push = new Region();
+        VBox.setVgrow(push, Priority.ALWAYS);
+        var trainer = new Label(name);
+        trainer.setMaxWidth(Double.MAX_VALUE);
+        trainer.getStyleClass().add("trainer-name");
+        trainer.setTooltip(new javafx.scene.control.Tooltip(name));
+        var signOut = new Button("Odjavi se");
+        signOut.setOnAction(e -> logout.run());
+        for (var button : new Button[]{clients, exercises, signOut}) {
+            button.setMaxWidth(Double.MAX_VALUE);
+            button.getStyleClass().add("nav");
+        }
+        var menu = new VBox(9, logo, caption("RADNI PROSTOR"), clients, exercises,
+                push, caption("TRENER"), trainer, signOut);
+        menu.getStyleClass().add("sidebar");
+        menu.setMinWidth(184);
+        menu.setPrefWidth(200);
+        menu.setMaxWidth(200);
+        setLeft(menu);
+        title.getStyleClass().add("page-title");
+        content.setTop(title);
+        content.getStyleClass().add("page");
+        setCenter(content);
+        clients.setOnAction(e -> showClients());
+        exercises.disableProperty().bind(directory.disableProperty());
+        exercises.setOnAction(e -> {
+            if (content.getCenter() == catalog) return;
+            directory.leave();
+            select(exercises, "Katalog vježbi");
+            content.setCenter(catalog);
+            catalog.start();
+        });
+        showClients();
+    }
+
+    private Label caption(String text) {
+        var label = new Label(text);
+        label.getStyleClass().add("section");
+        return label;
+    }
+
+    private void showClients() {
+        if (content.getCenter() == directory) return;
+        select(clients, "Klijenti");
+        content.setCenter(directory);
+        directory.refresh();
+    }
+
+    private void select(Button active, String text) {
+        clients.getStyleClass().remove("current");
+        exercises.getStyleClass().remove("current");
+        active.getStyleClass().add("current");
+        title.setText(text);
+    }
+
+    void close() {
+        directory.leave();
+        clientTasks.close();
+        exerciseTasks.close();
+    }
+}
