@@ -1,5 +1,9 @@
 package ba.fitnesspromjena.core.service;
 
+import ba.fitnesspromjena.core.model.ClientSummary;
+import ba.fitnesspromjena.core.model.ClientProfile;
+import java.util.List;
+
 import ba.fitnesspromjena.core.dao.JdbcClientDao;
 import ba.fitnesspromjena.core.dao.UserDao;
 import ba.fitnesspromjena.core.model.User;
@@ -33,6 +37,23 @@ public final class ClientService {
         this.users = users;
         this.accounts = accounts;
         this.clock = clock.withZone(ZoneOffset.UTC);
+    }
+
+    public List<ClientSummary> search(AuthenticatedUser actor, String term) throws SQLException {
+        long owner = AccessPolicy.require(actor, AccessPolicy.Action.VIEW_CLIENTS).id();
+        String query = term == null ? "" : term.strip().replaceAll("\\s+", " ");
+        return transactions.execute(c -> {
+            requireTrainer(c, owner);
+            return clients.search(c, owner, query);
+        });
+    }
+
+    public Optional<ClientProfile> profile(AuthenticatedUser actor, long clientId) throws SQLException {
+        long owner = AccessPolicy.require(actor, AccessPolicy.Action.VIEW_CLIENTS).id();
+        return transactions.execute(c -> {
+            requireTrainer(c, owner);
+            return clients.profile(c, owner, clientId);
+        });
     }
 
     public ClientInvitation createClient(AuthenticatedUser actor, String firstName, String lastName)
