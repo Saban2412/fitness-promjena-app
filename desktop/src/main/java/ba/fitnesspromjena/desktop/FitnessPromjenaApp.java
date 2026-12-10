@@ -4,6 +4,8 @@ import ba.fitnesspromjena.core.config.DataSourceFactory;
 import ba.fitnesspromjena.core.config.DatabaseConfig;
 import ba.fitnesspromjena.core.dao.JdbcUserDao;
 import ba.fitnesspromjena.core.service.AccountService;
+import ba.fitnesspromjena.core.service.ExerciseService;
+import ba.fitnesspromjena.desktop.controller.ExerciseWindow;
 import ba.fitnesspromjena.core.service.TrainerService;
 import ba.fitnesspromjena.core.service.BackupService;
 import ba.fitnesspromjena.core.service.AuthenticatedUser;
@@ -34,6 +36,8 @@ public final class FitnessPromjenaApp extends Application {
         TrainerController controller = loader.getController();
         flow = new LoginFlow(session, accounts, worker, Platform::runLater, controller);
         controller.bind(flow);
+        controller.setCatalogAction(() -> session.currentUser().ifPresent(actor ->
+                new ExerciseWindow(stage, accounts.exercises, actor, worker).show()));
         stage.setTitle("Fitness Promjena");
         stage.setMinWidth(800);
         stage.setMinHeight(650);
@@ -52,6 +56,7 @@ public final class FitnessPromjenaApp extends Application {
         private AutoCloseable pool;
         private AccountService service;
         private TrainerService trainers;
+        private ExerciseService exercises;
         private BackupService backups;
         private boolean closed;
 
@@ -65,6 +70,7 @@ public final class FitnessPromjenaApp extends Application {
                     var users = new JdbcUserDao();
                     var accounts = new AccountService(tx, users);
                     trainers = new TrainerService(tx, users, accounts);
+                    exercises = new ExerciseService(tx, users, accounts);
                     backups = new BackupService(tx, users, accounts, config.getUrl());
                     service = accounts;
                     pool = source;

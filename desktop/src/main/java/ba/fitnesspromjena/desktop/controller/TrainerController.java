@@ -55,6 +55,11 @@ public final class TrainerController implements LoginFlow.View {
     }
 
     private LoginFlow flow;
+    private Runnable catalogAction;
+
+    public void setCatalogAction(Runnable action) { catalogAction = action; }
+
+    @FXML private void openCatalog() { catalogAction.run(); }
 
     public void bind(LoginFlow flow) {
         this.flow = flow;
