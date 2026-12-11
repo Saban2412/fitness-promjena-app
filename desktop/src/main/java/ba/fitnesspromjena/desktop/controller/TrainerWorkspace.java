@@ -3,6 +3,7 @@ package ba.fitnesspromjena.desktop.controller;
 import ba.fitnesspromjena.core.service.AuthenticatedUser;
 import ba.fitnesspromjena.core.service.ClientService;
 import ba.fitnesspromjena.core.service.ExerciseService;
+import ba.fitnesspromjena.core.service.TemplateService;
 import javafx.application.Platform;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -14,6 +15,8 @@ import java.util.concurrent.Executor;
 public final class TrainerWorkspace extends BorderPane {
     private final Button clients = new Button("Klijenti");
     private final Button exercises = new Button("Vježbe");
+    private final Button templates = new Button("Šabloni");
+    private final PageTasks templateTasks;
     private final Label title = new Label();
     private final BorderPane content = new BorderPane();
     private final ClientDirectory directory;
@@ -22,11 +25,14 @@ public final class TrainerWorkspace extends BorderPane {
     private final PageTasks exerciseTasks;
 
     public TrainerWorkspace(String name, AuthenticatedUser actor, ClientService clientService,
-                            ExerciseService exerciseService, Executor worker, Runnable logout) {
+                            ExerciseService exerciseService, TemplateService templateService,
+                            Executor worker, Runnable logout) {
         clientTasks = new PageTasks(worker, Platform::runLater, logout);
         exerciseTasks = new PageTasks(worker, Platform::runLater, logout);
         directory = new ClientDirectory(clientService, actor, clientTasks);
         catalog = new ExercisePane(exerciseService, actor, exerciseTasks);
+        templateTasks = new PageTasks(worker, Platform::runLater, logout);
+        var editor = new TemplatePane(templateService, exerciseService, actor, templateTasks);
         getStyleClass().add("workspace");
         var mark = new SVGPath();
         mark.setContent("M0 24 L10 0 H18 L8 24 Z M13 24 L23 0 H31 L21 24 Z");
@@ -43,11 +49,11 @@ public final class TrainerWorkspace extends BorderPane {
         trainer.setTooltip(new javafx.scene.control.Tooltip(name));
         var signOut = new Button("Odjavi se");
         signOut.setOnAction(e -> logout.run());
-        for (var button : new Button[]{clients, exercises, signOut}) {
+        for (var button : new Button[]{clients, exercises, templates, signOut}) {
             button.setMaxWidth(Double.MAX_VALUE);
             button.getStyleClass().add("nav");
         }
-        var menu = new VBox(9, logo, caption("RADNI PROSTOR"), clients, exercises,
+        var menu = new VBox(9, logo, caption("RADNI PROSTOR"), clients, exercises, templates,
                 push, caption("TRENER"), trainer, signOut);
         menu.getStyleClass().add("sidebar");
         menu.setMinWidth(184);
@@ -60,6 +66,14 @@ public final class TrainerWorkspace extends BorderPane {
         setCenter(content);
         clients.setOnAction(e -> showClients());
         exercises.disableProperty().bind(directory.disableProperty());
+        templates.disableProperty().bind(directory.disableProperty());
+        templates.setOnAction(e -> {
+            if (content.getCenter() == editor) return;
+            directory.leave();
+            select(templates, "Šabloni treninga");
+            content.setCenter(editor);
+            editor.refresh();
+        });
         exercises.setOnAction(e -> {
             if (content.getCenter() == catalog) return;
             directory.leave();
@@ -86,6 +100,7 @@ public final class TrainerWorkspace extends BorderPane {
     private void select(Button active, String text) {
         clients.getStyleClass().remove("current");
         exercises.getStyleClass().remove("current");
+        templates.getStyleClass().remove("current");
         active.getStyleClass().add("current");
         title.setText(text);
     }
@@ -94,5 +109,6 @@ public final class TrainerWorkspace extends BorderPane {
         directory.leave();
         clientTasks.close();
         exerciseTasks.close();
+        templateTasks.close();
     }
 }
