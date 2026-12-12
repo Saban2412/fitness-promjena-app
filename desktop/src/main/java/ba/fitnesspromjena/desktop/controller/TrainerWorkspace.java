@@ -4,6 +4,7 @@ import ba.fitnesspromjena.core.service.AuthenticatedUser;
 import ba.fitnesspromjena.core.service.ClientService;
 import ba.fitnesspromjena.core.service.ExerciseService;
 import ba.fitnesspromjena.core.service.TemplateService;
+import ba.fitnesspromjena.core.service.WorkoutAssignmentService;
 import javafx.application.Platform;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -16,6 +17,8 @@ public final class TrainerWorkspace extends BorderPane {
     private final Button clients = new Button("Klijenti");
     private final Button exercises = new Button("Vježbe");
     private final Button templates = new Button("Šabloni");
+    private final Button workouts = new Button("Dodjela treninga");
+    private final PageTasks workoutTasks;
     private final PageTasks templateTasks;
     private final Label title = new Label();
     private final BorderPane content = new BorderPane();
@@ -27,6 +30,13 @@ public final class TrainerWorkspace extends BorderPane {
     public TrainerWorkspace(String name, AuthenticatedUser actor, ClientService clientService,
                             ExerciseService exerciseService, TemplateService templateService,
                             Executor worker, Runnable logout) {
+        this(name, actor, clientService, exerciseService, templateService, null, worker, logout);
+    }
+
+    public TrainerWorkspace(String name, AuthenticatedUser actor, ClientService clientService,
+                            ExerciseService exerciseService, TemplateService templateService,
+                            WorkoutAssignmentService assignments, Executor worker, Runnable logout) {
+        workoutTasks = new PageTasks(worker, Platform::runLater, logout);
         clientTasks = new PageTasks(worker, Platform::runLater, logout);
         exerciseTasks = new PageTasks(worker, Platform::runLater, logout);
         directory = new ClientDirectory(clientService, actor, clientTasks);
@@ -49,12 +59,24 @@ public final class TrainerWorkspace extends BorderPane {
         trainer.setTooltip(new javafx.scene.control.Tooltip(name));
         var signOut = new Button("Odjavi se");
         signOut.setOnAction(e -> logout.run());
-        for (var button : new Button[]{clients, exercises, templates, signOut}) {
+        for (var button : new Button[]{clients, exercises, templates, workouts, signOut}) {
             button.setMaxWidth(Double.MAX_VALUE);
             button.getStyleClass().add("nav");
         }
         var menu = new VBox(9, logo, caption("RADNI PROSTOR"), clients, exercises, templates,
                 push, caption("TRENER"), trainer, signOut);
+        if (assignments != null) {
+            var assignmentPane = new AssignmentPane(actor, clientService, templateService, exerciseService, assignments, workoutTasks);
+            menu.getChildren().add(menu.getChildren().indexOf(push), workouts);
+            workouts.disableProperty().bind(directory.disableProperty());
+            workouts.setOnAction(e -> {
+                if (content.getCenter() == assignmentPane) return;
+                directory.leave();
+                select(workouts, "Dodjela treninga");
+                content.setCenter(assignmentPane);
+                assignmentPane.enter();
+            });
+        }
         menu.getStyleClass().add("sidebar");
         menu.setMinWidth(184);
         menu.setPrefWidth(200);
@@ -101,6 +123,7 @@ public final class TrainerWorkspace extends BorderPane {
         clients.getStyleClass().remove("current");
         exercises.getStyleClass().remove("current");
         templates.getStyleClass().remove("current");
+        workouts.getStyleClass().remove("current");
         active.getStyleClass().add("current");
         title.setText(text);
     }
@@ -110,5 +133,6 @@ public final class TrainerWorkspace extends BorderPane {
         clientTasks.close();
         exerciseTasks.close();
         templateTasks.close();
+        workoutTasks.close();
     }
 }
