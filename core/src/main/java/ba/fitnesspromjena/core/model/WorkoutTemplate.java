@@ -10,12 +10,12 @@ public record WorkoutTemplate(String name, String description, List<Item> items)
     public WorkoutTemplate {
         name = name == null ? "" : name.strip();
         if (name.isEmpty() || name.codePointCount(0, name.length()) > 150)
-            throw new IllegalArgumentException("Unesite naziv šablona do 150 znakova.");
+            throw new IllegalArgumentException("Unesite naziv do 150 znakova.");
         description = description == null || description.isBlank() ? null : description.strip();
         if (description != null && description.getBytes(StandardCharsets.UTF_8).length > 65535)
-            throw new IllegalArgumentException("Opis šablona je predug.");
+            throw new IllegalArgumentException("Opis je predug.");
         if (items == null || items.isEmpty() || items.size() > 65535)
-            throw new IllegalArgumentException("Šablon mora sadržavati 1–65535 vježbi.");
+            throw new IllegalArgumentException("Dodajte najmanje jednu vježbu (najviše 65535).");
         items = List.copyOf(items);
     }
 
