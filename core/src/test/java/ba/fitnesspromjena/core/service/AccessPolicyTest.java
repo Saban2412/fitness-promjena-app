@@ -30,9 +30,10 @@ class AccessPolicyTest {
                                     || action == Action.VIEW_CLIENTS
                                     || action == Action.MANAGE_EXERCISES
                                     || action == Action.MANAGE_TEMPLATES
-                                    || action == Action.ASSIGN_WORKOUT;
+                                    || action == Action.ASSIGN_WORKOUT
+                                    || action == Action.CANCEL_WORKOUT;
 
-                    case CLIENT -> false;
+                    case CLIENT -> action == Action.EXECUTE_WORKOUT;
                 };
 
                 if (permit) {
