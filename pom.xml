@@ -28,6 +28,10 @@
 
         <hikari.version>7.0.2</hikari.version>
         <mysql.connector.version>9.6.0</mysql.connector.version>
+
+        <testcontainers.version>2.0.5</testcontainers.version>
+        <flyway.version>11.20.0</flyway.version>
+        <maven.failsafe.version>3.5.4</maven.failsafe.version>
     </properties>
 
     <build>
@@ -49,6 +53,12 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-dependency-plugin</artifactId>
                     <version>${maven.dependency.version}</version>
+                </plugin>
+
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-failsafe-plugin</artifactId>
+                    <version>${maven.failsafe.version}</version>
                 </plugin>
             </plugins>
         </pluginManagement>
@@ -77,6 +87,25 @@
                 <version>${mysql.connector.version}</version>
             </dependency>
 
+            <dependency>
+                <groupId>org.testcontainers</groupId>
+                <artifactId>testcontainers-bom</artifactId>
+                <version>${testcontainers.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>org.flywaydb</groupId>
+                <artifactId>flyway-core</artifactId>
+                <version>${flyway.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>org.flywaydb</groupId>
+                <artifactId>flyway-mysql</artifactId>
+                <version>${flyway.version}</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 </project>

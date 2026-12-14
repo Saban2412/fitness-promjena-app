@@ -144,3 +144,37 @@ FP_TEST_DB_USERNAME and FP_TEST_DB_PASSWORD.
 Run the transaction integration tests using:
 
 ./mvnw -pl core -Dtest=TransactionManagerIT test
+
+## Integracijsko testiranje
+
+Za integracijsko testiranje koristi se Testcontainers
+biblioteka koja automatski pokreće izolovanu MySQL
+instancu unutar Docker containera.
+
+Prije početka testiranja Flyway automatski primjenjuje
+sve dostupne migracije iz direktorija db/migration.
+
+### Preduslovi
+
+- JDK 25
+- Maven Wrapper
+- Pokrenut Docker Engine ili Docker Desktop
+
+### Pokretanje unit testova
+
+./mvnw clean test
+
+### Pokretanje svih testova
+
+./mvnw clean verify
+
+### Pokretanje testova transakcija
+
+./mvnw -pl core -Dit.test=TransactionManagerIT verify
+
+Testna baza se automatski kreira tokom izvršavanja
+integracijskih testova. Nakon završetka testne klase
+zatvara se HikariCP pool i zaustavlja MySQL container.
+
+Testne konekcije koriste parametre koje generiše
+Testcontainers.
