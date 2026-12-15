@@ -6,6 +6,12 @@
 - JDBC-based user account persistence and lookup.
 - Controlled duplicate email handling.
 - MySQL integration tests for user account persistence.
+- Argon2id password hashing using Password4j.
+- User account creation and credential verification.
+- Email normalization and account input validation.
+- Authenticated user identity model.
+- Pending and blocked account login restrictions.
+- Unit and integration tests for authentication.
 
 ### Changed
 

@@ -32,6 +32,8 @@
         <testcontainers.version>2.0.5</testcontainers.version>
         <flyway.version>11.20.0</flyway.version>
         <maven.failsafe.version>3.5.4</maven.failsafe.version>
+
+        <password4j.version>1.8.4</password4j.version>
     </properties>
 
     <build>
@@ -105,6 +107,12 @@
                 <groupId>org.flywaydb</groupId>
                 <artifactId>flyway-mysql</artifactId>
                 <version>${flyway.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.password4j</groupId>
+                <artifactId>password4j</artifactId>
+                <version>${password4j.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

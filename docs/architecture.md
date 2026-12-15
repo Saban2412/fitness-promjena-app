@@ -94,3 +94,51 @@ pokrenutu putem Testcontainers infrastrukture.
 Testovi obuhvataju upis i učitavanje korisnika, mapiranje uloga,
 kontrolu duplikata, ažuriranje profila i ponašanje DAO sloja
 unutar transakcije.
+
+## Autentifikacija korisnika
+
+Modul core sadrži AccountService koji upravlja kreiranjem
+korisničkih naloga i provjerom pristupnih podataka.
+
+Servis koristi UserDao za pristup korisničkim podacima i
+TransactionManager za upravljanje transakcijama.
+
+### Čuvanje lozinki
+
+Lozinke se obrađuju pomoću Argon2id algoritma i Password4j
+biblioteke.
+
+Konfiguracija algoritma uključuje 19456 KiB memorije,
+dvije iteracije, jedan stepen paralelizma i izlaz od 32 bajta.
+
+Svako hashiranje koristi nasumično generisanu sol.
+
+U tabelu users upisuje se kodirani hash lozinke.
+
+### Kreiranje naloga
+
+Prije upisa korisnika servis normalizuje e-mail adresu,
+provjerava ulazne podatke i hashira lozinku.
+
+Jedinstvenost e-mail adrese osigurana je ograničenjem
+uq_users_email u MySQL bazi.
+
+### Provjera pristupnih podataka
+
+Uspješna autentifikacija vraća AuthenticatedUser objekat
+koji sadrži identifikator korisnika i njegovu ulogu.
+
+Neispravni pristupni podaci, neaktivni nalozi i aktivne
+blokade rezultiraju odbijenom prijavom.
+
+Privremena blokada prestaje važiti istekom vremena
+definisanog kolonom blocked_until.
+
+### Testiranje
+
+PasswordHasherTest provjerava hashiranje i ispravnost
+provjere lozinki.
+
+AccountServiceIT pokriva kreiranje naloga, autentifikaciju,
+duplikate e-mail adresa, statuse korisnika i transakcijski
+rollback.
