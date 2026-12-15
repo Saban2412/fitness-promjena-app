@@ -216,4 +216,31 @@ public final class AccountService {
                 password.length()
         ) > MAX_LENGTH;
     }
+    public String trainerDisplayName(
+            AuthenticatedUser actor
+    ) throws SQLException {
+
+        AuthenticatedUser trainer =
+                AccessPolicy.require(
+                        actor,
+                        AccessPolicy.Action.VIEW_TRAINER_HOME
+                );
+
+        return transactions.execute(connection -> {
+
+            User account = users
+                    .findById(connection, trainer.id())
+                    .filter(user ->
+                            user.role() == UserRole.TRAINER
+                    )
+                    .filter(this::canSignIn)
+                    .orElseThrow(
+                            AccessPolicy.AccessDeniedException::new
+                    );
+
+            return account.firstName()
+                    + " "
+                    + account.lastName();
+        });
+    }
 }
