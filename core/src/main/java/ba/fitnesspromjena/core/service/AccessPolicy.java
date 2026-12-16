@@ -15,6 +15,7 @@ public final class AccessPolicy {
         MANAGE_EXERCISES,
         MANAGE_TEMPLATES,
         ASSIGN_WORKOUT,
+        VIEW_WORKOUTS,
         EXECUTE_WORKOUT,
         CANCEL_WORKOUT,
         RUN_BACKUP
@@ -39,7 +40,7 @@ public final class AccessPolicy {
         boolean allowed = switch (action) {
 
             case VIEW_TRAINER_HOME, CREATE_CLIENT, VIEW_CLIENTS, MANAGE_EXERCISES, MANAGE_TEMPLATES,
-                    ASSIGN_WORKOUT, CANCEL_WORKOUT ->
+                    ASSIGN_WORKOUT, VIEW_WORKOUTS, CANCEL_WORKOUT ->
                     actor.role() == UserRole.TRAINER;
 
             case EXECUTE_WORKOUT -> actor.role() == UserRole.CLIENT;
