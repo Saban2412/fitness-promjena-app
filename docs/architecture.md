@@ -197,3 +197,33 @@ AuthenticatedUser i AccessPolicy pripadaju core modulu.
 
 Budući REST API koristiće identitet dobijen provjerom
 pristupnog tokena za pozivanje istih poslovnih servisa.
+
+## JavaFX autentifikacija i desktop navigacija
+
+Desktop modul koristi JavaFX, FXML i CSS za implementaciju
+korisničkog interfejsa.
+
+TrainerController povezuje FXML elemente s korisničkim
+akcijama, dok LoginFlow koordinira autentifikaciju,
+provjeru pristupa i upravljanje sesijom.
+
+### Asinhrono izvršavanje
+
+Operacije autentifikacije koje uključuju MySQL pristup
+i Argon2id provjeru izvršavaju se na pozadinskoj niti.
+
+Promjene korisničkog interfejsa i sesije izvršavaju se
+na JavaFX Application Threadu.
+
+Tokom prijave onemogućeno je višestruko slanje zahtjeva.
+
+### Životni ciklus sesije
+
+Nakon uspješne autentifikacije i provjere trenerske uloge
+pokreće se SessionContext.
+
+Odjavom se brišu prethodni identitet i prikazani
+korisnički podaci.
+
+Zakašnjeli rezultati prethodnih pokušaja prijave
+zanemaruju se nakon odjave ili zatvaranja aplikacije.
