@@ -5,6 +5,8 @@ import ba.fitnesspromjena.core.service.ClientService;
 import ba.fitnesspromjena.core.service.ExerciseService;
 import ba.fitnesspromjena.core.service.TemplateService;
 import ba.fitnesspromjena.core.service.WorkoutAssignmentService;
+import ba.fitnesspromjena.core.service.WorkoutOverviewService;
+import ba.fitnesspromjena.core.service.WorkoutStatusService;
 import javafx.application.Platform;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -14,6 +16,8 @@ import javafx.scene.shape.SVGPath;
 import java.util.concurrent.Executor;
 
 public final class TrainerWorkspace extends BorderPane {
+    private final Button dashboard = new Button("Pregled treninga");
+    private final PageTasks dashboardTasks;
     private final Button clients = new Button("Klijenti");
     private final Button exercises = new Button("Vježbe");
     private final Button templates = new Button("Šabloni");
@@ -36,6 +40,14 @@ public final class TrainerWorkspace extends BorderPane {
     public TrainerWorkspace(String name, AuthenticatedUser actor, ClientService clientService,
                             ExerciseService exerciseService, TemplateService templateService,
                             WorkoutAssignmentService assignments, Executor worker, Runnable logout) {
+        this(name, actor, clientService, exerciseService, templateService, assignments, null, null, worker, logout);
+    }
+
+    public TrainerWorkspace(String name, AuthenticatedUser actor, ClientService clientService,
+                            ExerciseService exerciseService, TemplateService templateService,
+                            WorkoutAssignmentService assignments, WorkoutOverviewService overview,
+                            WorkoutStatusService statuses, Executor worker, Runnable logout) {
+        dashboardTasks = new PageTasks(worker, Platform::runLater, logout);
         workoutTasks = new PageTasks(worker, Platform::runLater, logout);
         clientTasks = new PageTasks(worker, Platform::runLater, logout);
         exerciseTasks = new PageTasks(worker, Platform::runLater, logout);
@@ -59,7 +71,7 @@ public final class TrainerWorkspace extends BorderPane {
         trainer.setTooltip(new javafx.scene.control.Tooltip(name));
         var signOut = new Button("Odjavi se");
         signOut.setOnAction(e -> logout.run());
-        for (var button : new Button[]{clients, exercises, templates, workouts, signOut}) {
+        for (var button : new Button[]{dashboard, clients, exercises, templates, workouts, signOut}) {
             button.setMaxWidth(Double.MAX_VALUE);
             button.getStyleClass().add("nav");
         }
@@ -103,7 +115,24 @@ public final class TrainerWorkspace extends BorderPane {
             content.setCenter(catalog);
             catalog.start();
         });
-        showClients();
+        if (overview != null && statuses != null) {
+            var panel = new WorkoutDashboard(actor, overview, statuses, dashboardTasks);
+            menu.getChildren().add(menu.getChildren().indexOf(clients), dashboard);
+            dashboard.disableProperty().bind(directory.disableProperty());
+            dashboard.setOnAction(e -> {
+                if (content.getCenter() != panel) {
+                    directory.leave();
+                    select(dashboard, "Pregled treninga");
+                    content.setCenter(panel);
+                }
+                panel.refresh();
+            });
+            select(dashboard, "Pregled treninga");
+            content.setCenter(panel);
+            panel.refresh();
+        } else {
+            showClients();
+        }
     }
 
     private Label caption(String text) {
@@ -120,6 +149,7 @@ public final class TrainerWorkspace extends BorderPane {
     }
 
     private void select(Button active, String text) {
+        dashboard.getStyleClass().remove("current");
         clients.getStyleClass().remove("current");
         exercises.getStyleClass().remove("current");
         templates.getStyleClass().remove("current");
@@ -134,5 +164,6 @@ public final class TrainerWorkspace extends BorderPane {
         exerciseTasks.close();
         templateTasks.close();
         workoutTasks.close();
+        dashboardTasks.close();
     }
 }
