@@ -173,7 +173,21 @@ final class WorkoutDashboard extends VBox {
         if (!isDisabled()) reload("", false);
     }
 
+    void showWorkout(long id) {
+        updating = true;
+        person.setValue(EVERYONE);
+        group.setValue(ALL);
+        from.setValue(null);
+        until.setValue(null);
+        updating = false;
+        reload("", false, id);
+    }
+
     private void reload(String feedback, boolean error) {
+        reload(feedback, error, null);
+    }
+
+    private void reload(String feedback, boolean error, Long target) {
         setDisable(true);
         hint("Učitavanje treninga…");
         message("", false);
@@ -189,8 +203,10 @@ final class WorkoutDashboard extends VBox {
             person.getItems().addAll(people);
             person.setValue(people.stream().filter(p -> p.id() == previous.id()).findFirst().orElse(EVERYONE));
             updating = false;
-            display();
-            message(feedback, error);
+            display(target);
+            if (target != null && rows.stream().noneMatch(w -> w.id() == target))
+                message("Trening iz obavijesti više nije dostupan.", true);
+            else message(feedback, error);
         }, () -> {
             setDisable(false);
             rows = List.of();
@@ -207,7 +223,9 @@ final class WorkoutDashboard extends VBox {
         display();
     }
 
-    private void display() {
+    private void display() { display(null); }
+
+    private void display(Long target) {
         tasks.cancelPending();
         var previous = list.getSelectionModel().getSelectedItem();
         var chosen = group.getValue();
@@ -230,8 +248,13 @@ final class WorkoutDashboard extends VBox {
                     : "Promijenite kriterije ili poništite filtere.");
             return;
         }
-        var next = visible.stream().filter(w -> previous != null && w.id() == previous.id())
-                .findFirst().orElse(visible.getFirst());
+        long preferred = target != null ? target : previous == null ? 0L : previous.id();
+        var next = visible.stream().filter(w -> w.id() == preferred)
+                .findFirst().orElse(target == null ? visible.getFirst() : null);
+        if (next == null) {
+            hint("Odaberite trening.");
+            return;
+        }
         list.getSelectionModel().select(next);
         list.scrollTo(next);
     }

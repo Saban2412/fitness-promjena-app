@@ -1,6 +1,7 @@
 package ba.fitnesspromjena.desktop.controller;
 
 import ba.fitnesspromjena.core.service.AuthenticatedUser;
+import ba.fitnesspromjena.core.service.NotificationService;
 import ba.fitnesspromjena.core.service.ClientService;
 import ba.fitnesspromjena.core.service.ExerciseService;
 import ba.fitnesspromjena.core.service.TemplateService;
@@ -16,6 +17,7 @@ import javafx.scene.shape.SVGPath;
 import java.util.concurrent.Executor;
 
 public final class TrainerWorkspace extends BorderPane {
+    private NotificationPane inbox;
     private final Button dashboard = new Button("Pregled treninga");
     private final PageTasks dashboardTasks;
     private final Button clients = new Button("Klijenti");
@@ -47,6 +49,15 @@ public final class TrainerWorkspace extends BorderPane {
                             ExerciseService exerciseService, TemplateService templateService,
                             WorkoutAssignmentService assignments, WorkoutOverviewService overview,
                             WorkoutStatusService statuses, Executor worker, Runnable logout) {
+        this(name, actor, clientService, exerciseService, templateService, assignments, overview, statuses,
+                null, worker, logout);
+    }
+
+    public TrainerWorkspace(String name, AuthenticatedUser actor, ClientService clientService,
+                            ExerciseService exerciseService, TemplateService templateService,
+                            WorkoutAssignmentService assignments, WorkoutOverviewService overview,
+                            WorkoutStatusService statuses, NotificationService notifications,
+                            Executor worker, Runnable logout) {
         dashboardTasks = new PageTasks(worker, Platform::runLater, logout);
         workoutTasks = new PageTasks(worker, Platform::runLater, logout);
         clientTasks = new PageTasks(worker, Platform::runLater, logout);
@@ -117,6 +128,33 @@ public final class TrainerWorkspace extends BorderPane {
         });
         if (overview != null && statuses != null) {
             var panel = new WorkoutDashboard(actor, overview, statuses, dashboardTasks);
+            if (notifications != null) {
+                var bell = new Button("Obavijesti");
+                var icon = new SVGPath();
+                icon.setContent("M3 16 L5 13 V8 A6 6 0 0 1 17 8 V13 L19 16 Z M9 18 Q11 23 13 18 Z");
+                icon.setStyle("-fx-fill: #16483e;");
+                bell.setGraphic(icon);
+                bell.setMinWidth(Region.USE_PREF_SIZE);
+                bell.getStyleClass().add("secondary");
+                bell.disableProperty().bind(directory.disableProperty().or(panel.disableProperty()));
+                var space = new Region();
+                HBox.setHgrow(space, Priority.ALWAYS);
+                content.setTop(null);
+                content.setTop(new HBox(8, title, space, bell));
+                inbox = new NotificationPane(actor, notifications, new PageTasks(worker, Platform::runLater, logout),
+                        count -> bell.setText(count < 0 ? "Obavijesti (?)" : "Obavijesti (" + count + ")"),
+                        id -> {
+                            select(dashboard, "Pregled treninga");
+                            content.setCenter(panel);
+                            panel.showWorkout(id);
+                        });
+                bell.setOnAction(e -> {
+                    directory.leave();
+                    select(bell, "Obavijesti");
+                    content.setCenter(inbox);
+                    inbox.refresh();
+                });
+            }
             menu.getChildren().add(menu.getChildren().indexOf(clients), dashboard);
             dashboard.disableProperty().bind(directory.disableProperty());
             dashboard.setOnAction(e -> {
@@ -154,7 +192,7 @@ public final class TrainerWorkspace extends BorderPane {
         exercises.getStyleClass().remove("current");
         templates.getStyleClass().remove("current");
         workouts.getStyleClass().remove("current");
-        active.getStyleClass().add("current");
+        if (active.getStyleClass().contains("nav")) active.getStyleClass().add("current");
         title.setText(text);
     }
 
@@ -165,5 +203,6 @@ public final class TrainerWorkspace extends BorderPane {
         templateTasks.close();
         workoutTasks.close();
         dashboardTasks.close();
+        if (inbox != null) inbox.close();
     }
 }

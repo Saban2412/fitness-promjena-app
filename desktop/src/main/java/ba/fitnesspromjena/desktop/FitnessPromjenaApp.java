@@ -4,6 +4,7 @@ import ba.fitnesspromjena.core.config.DataSourceFactory;
 import ba.fitnesspromjena.core.config.DatabaseConfig;
 import ba.fitnesspromjena.core.dao.JdbcUserDao;
 import ba.fitnesspromjena.core.service.AccountService;
+import ba.fitnesspromjena.core.service.NotificationService;
 import ba.fitnesspromjena.core.service.ExerciseService;
 import ba.fitnesspromjena.core.service.TemplateService;
 import ba.fitnesspromjena.core.service.WorkoutAssignmentService;
@@ -42,7 +43,7 @@ public final class FitnessPromjenaApp extends Application {
         flow = new LoginFlow(session, accounts, worker, Platform::runLater, controller);
         controller.bind(flow, name -> new TrainerWorkspace(name, session.currentUser().orElseThrow(),
                 accounts.clients, accounts.exercises, accounts.templates, accounts.assignments,
-                accounts.overview, accounts.statuses, worker, flow::logout));
+                accounts.overview, accounts.statuses, accounts.notifications, worker, flow::logout));
         stage.setTitle("Fitness Promjena");
         stage.setMinWidth(800);
         stage.setMinHeight(650);
@@ -66,6 +67,7 @@ public final class FitnessPromjenaApp extends Application {
         private WorkoutAssignmentService assignments;
         private WorkoutOverviewService overview;
         private WorkoutStatusService statuses;
+        private NotificationService notifications;
         private ClientService clients;
         private BackupService backups;
         private boolean closed;
@@ -82,6 +84,7 @@ public final class FitnessPromjenaApp extends Application {
                     trainers = new TrainerService(tx, users, accounts);
                     assignments = new WorkoutAssignmentService(tx, users, accounts);
                     overview = new WorkoutOverviewService(tx, users, accounts);
+                    notifications = new NotificationService(tx, users, accounts);
                     statuses = new WorkoutStatusService(tx, users, accounts);
                     clients = new ClientService(tx, users, accounts);
                     exercises = new ExerciseService(tx, users, accounts);
