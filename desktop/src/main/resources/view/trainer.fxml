@@ -1,119 +1,68 @@
 <?xml version="1.0" encoding="UTF-8"?>
-
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.shape.SVGPath?>
-
-<HBox xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="ba.fitnesspromjena.desktop.controller.TrainerController"
-      stylesheets="@../css/trainer.css"
-      styleClass="shell">
-
-    <VBox styleClass="brand"
-          prefWidth="360"
-          minWidth="260"
-          maxWidth="360">
-
+<HBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="ba.fitnesspromjena.desktop.controller.TrainerController"
+      stylesheets="@../css/trainer.css" styleClass="shell">
+    <VBox styleClass="brand" prefWidth="360" minWidth="260" maxWidth="360">
         <HBox alignment="CENTER_LEFT" spacing="12">
-
-            <SVGPath styleClass="mark"
-                     content="M0 28 L12 0 H21 L9 28 Z M15 28 L27 0 H36 L24 28 Z"/>
-
-            <Label text="FITNESS PROMJENA"
-                   styleClass="wordmark"/>
-
+            <SVGPath styleClass="mark" content="M0 28 L12 0 H21 L9 28 Z M15 28 L27 0 H36 L24 28 Z"/>
+            <Label text="FITNESS PROMJENA" styleClass="wordmark"/>
         </HBox>
-
         <Region VBox.vgrow="ALWAYS"/>
-
-        <SVGPath styleClass="mark"
-                 content="M0 90 L36 54 L54 72 L114 12 H87 V0 H135 V48 H123 V21 L54 90 L36 72 L9 99 Z"/>
-
+        <SVGPath styleClass="mark" content="M0 90 L36 54 L54 72 L114 12 H87 V0 H135 V48 H123 V21 L54 90 L36 72 L9 99 Z"/>
         <Region prefHeight="32"/>
-
-        <Label text="Trenerski&#10;prostor"
-               styleClass="headline"/>
-
+        <Label text="Fitness&#10;Promjena" styleClass="headline"/>
         <Region VBox.vgrow="ALWAYS"/>
-
-        <Label text="UG FITNESS PROMJENA"
-               styleClass="footer"/>
-
+        <Label text="UG FITNESS PROMJENA" styleClass="footer"/>
     </VBox>
-
-    <StackPane HBox.hgrow="ALWAYS"
-               styleClass="content">
-
-        <VBox fx:id="loginPane"
-              alignment="CENTER_LEFT"
-              maxWidth="390"
-              spacing="9">
-
-            <Label text="Prijava"
-                   styleClass="title"/>
-
-            <Label text="Unesite podatke svog trenerskog naloga."
-                   styleClass="muted"
-                   wrapText="true"/>
-
+    <StackPane HBox.hgrow="ALWAYS" styleClass="content">
+        <VBox fx:id="loginPane" alignment="CENTER_LEFT" maxWidth="390" spacing="9">
+            <Label text="Prijava" styleClass="title"/>
+            <Label text="Za administratore i trenere." styleClass="muted" wrapText="true"/>
             <Region prefHeight="18"/>
-
-            <Label text="E-mail adresa"
-                   styleClass="caption"/>
-
-            <TextField fx:id="email"
-                       promptText="ime@primjer.ba"
-                       onAction="#submit"/>
-
+            <Label text="E-mail adresa" styleClass="caption"/>
+            <TextField fx:id="email" promptText="ime@primjer.ba" onAction="#submit"/>
             <Region prefHeight="5"/>
-
-            <Label text="Lozinka"
-                   styleClass="caption"/>
-
-            <PasswordField fx:id="password"
-                           promptText="Unesite lozinku"
-                           onAction="#submit"/>
-
-            <Label fx:id="message"
-                   styleClass="error"
-                   minHeight="46"
-                   wrapText="true"
-                   maxWidth="Infinity"/>
-
-            <Button fx:id="submitButton"
-                    text="Prijavi se"
-                    onAction="#submit"
-                    maxWidth="Infinity"/>
-
+            <Label text="Lozinka" styleClass="caption"/>
+            <PasswordField fx:id="password" promptText="Unesite lozinku" onAction="#submit"/>
+            <Label fx:id="message" styleClass="error" minHeight="46" wrapText="true" maxWidth="Infinity"/>
+            <Button fx:id="submitButton" text="Prijavi se" onAction="#submit" maxWidth="Infinity"/>
         </VBox>
-
-        <VBox fx:id="homePane"
-              alignment="CENTER_LEFT"
-              maxWidth="390"
-              spacing="14"
-              visible="false"
-              managed="false">
-
-            <Label text="POČETNA  /  TRENER"
-                   styleClass="badge"/>
-
-            <Label text="Dobro došli,"
-                   styleClass="muted"/>
-
-            <Label fx:id="name"
-                   styleClass="title"
-                   wrapText="true"
-                   maxHeight="180"/>
-
+        <VBox fx:id="homePane" alignment="CENTER_LEFT" maxWidth="390" spacing="14" visible="false" managed="false">
+            <Label text="POČETNA  /  TRENER" styleClass="badge"/>
+            <Label text="Dobro došli," styleClass="muted"/>
+            <Label fx:id="name" styleClass="title" wrapText="true" maxHeight="180"/>
             <Region prefHeight="22"/>
-
-            <Button fx:id="logoutButton"
-                    text="Odjavi se"
-                    onAction="#logout"
-                    maxWidth="Infinity"/>
-
+            <Button fx:id="logoutButton" text="Odjavi se" onAction="#logout" maxWidth="Infinity"/>
         </VBox>
-
+        <VBox fx:id="adminPane" alignment="CENTER_LEFT" spacing="12" maxWidth="475" visible="false" managed="false">
+            <HBox alignment="CENTER_LEFT">
+                <Label text="ADMINISTRATOR" styleClass="badge"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="adminLogout" styleClass="link" text="Odjavi se" onAction="#logout"/>
+            </HBox>
+            <Label text="Novi trener" styleClass="title"/>
+            <VBox fx:id="fields" spacing="7">
+                <HBox spacing="12">
+                    <VBox spacing="5" HBox.hgrow="ALWAYS" minWidth="0" prefWidth="180">
+                        <Label text="Ime" styleClass="caption"/>
+                        <TextField fx:id="firstName" promptText="Ime"/>
+                    </VBox>
+                    <VBox spacing="5" HBox.hgrow="ALWAYS" minWidth="0" prefWidth="180">
+                        <Label text="Prezime" styleClass="caption"/>
+                        <TextField fx:id="lastName" promptText="Prezime"/>
+                    </VBox>
+                </HBox>
+                <Label text="E-mail trenera" styleClass="caption"/>
+                <TextField fx:id="trainerEmail" promptText="ime@primjer.ba"/>
+                <Label text="Lozinka  ·  15–128 znakova" styleClass="caption"/>
+                <PasswordField fx:id="newPassword" promptText="Unesite lozinku"/>
+                <Label text="Potvrda lozinke" styleClass="caption"/>
+                <PasswordField fx:id="confirmation" promptText="Ponovite lozinku" onAction="#saveTrainer"/>
+                <Label fx:id="feedback" minHeight="36" wrapText="true" maxWidth="Infinity"/>
+                <Button fx:id="saveButton" text="Kreiraj nalog" onAction="#saveTrainer" maxWidth="Infinity"/>
+            </VBox>
+        </VBox>
     </StackPane>
-
 </HBox>

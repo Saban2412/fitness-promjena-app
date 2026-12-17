@@ -4,6 +4,7 @@ import ba.fitnesspromjena.core.config.DataSourceFactory;
 import ba.fitnesspromjena.core.config.DatabaseConfig;
 import ba.fitnesspromjena.core.dao.JdbcUserDao;
 import ba.fitnesspromjena.core.service.AccountService;
+import ba.fitnesspromjena.core.service.TrainerService;
 import ba.fitnesspromjena.core.service.AuthenticatedUser;
 import ba.fitnesspromjena.core.util.TransactionManager;
 import ba.fitnesspromjena.desktop.controller.LoginFlow;
@@ -28,13 +29,13 @@ public final class FitnessPromjenaApp extends Application {
 
     @Override public void start(Stage stage) throws Exception {
         var loader = new FXMLLoader(getClass().getResource("/view/trainer.fxml"));
-        var scene = new Scene(loader.load(), 960, 600);
+        var scene = new Scene(loader.load(), 960, 650);
         TrainerController controller = loader.getController();
         flow = new LoginFlow(session, accounts, worker, Platform::runLater, controller);
         controller.bind(flow);
         stage.setTitle("Fitness Promjena");
         stage.setMinWidth(800);
-        stage.setMinHeight(580);
+        stage.setMinHeight(650);
         stage.setScene(scene);
         stage.show();
     }
@@ -49,6 +50,7 @@ public final class FitnessPromjenaApp extends Application {
     private static final class DatabaseAccounts implements LoginFlow.Accounts, AutoCloseable {
         private AutoCloseable pool;
         private AccountService service;
+        private TrainerService trainers;
         private boolean closed;
 
         private synchronized AccountService service() throws SQLException {
@@ -56,7 +58,10 @@ public final class FitnessPromjenaApp extends Application {
             if (service == null) {
                 var source = DataSourceFactory.create(DatabaseConfig.fromEnvironment());
                 try {
-                    service = new AccountService(new TransactionManager(source), new JdbcUserDao());
+                    var tx = new TransactionManager(source);
+                    var users = new JdbcUserDao();
+                    service = new AccountService(tx, users);
+                    trainers = new TrainerService(tx, users, service);
                     pool = source;
                 } catch (RuntimeException failure) {
                     source.close();
@@ -73,6 +78,12 @@ public final class FitnessPromjenaApp extends Application {
 
         @Override public String trainerDisplayName(AuthenticatedUser trainer) throws SQLException {
             return service().trainerDisplayName(trainer);
+        }
+
+        @Override public long createTrainer(AuthenticatedUser actor, String first, String last,
+                                            String email, String password) throws SQLException {
+            service();
+            return trainers.createTrainer(actor, first, last, email, password);
         }
 
         @Override public synchronized void close() throws Exception {
