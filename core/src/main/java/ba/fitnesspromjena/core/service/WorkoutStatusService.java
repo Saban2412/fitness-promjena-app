@@ -1,6 +1,7 @@
 package ba.fitnesspromjena.core.service;
 
 import ba.fitnesspromjena.core.dao.JdbcWorkoutStatusDao;
+import ba.fitnesspromjena.core.dao.JdbcNotificationDao;
 import ba.fitnesspromjena.core.dao.UserDao;
 import ba.fitnesspromjena.core.model.WorkoutAction;
 import ba.fitnesspromjena.core.model.WorkoutStatus;
@@ -14,12 +15,23 @@ public final class WorkoutStatusService {
     public enum Outcome { APPLIED, ALREADY_APPLIED, INVALID_TRANSITION, NOT_FOUND }
     public record Result(Outcome outcome, Optional<WorkoutStatus> status) {}
 
+    @FunctionalInterface
+    interface ResultWriter {
+        void insert(java.sql.Connection c, long workoutId, WorkoutAction action) throws SQLException;
+    }
+
+    private final ResultWriter writer;
     private final TransactionManager transactions;
     private final UserDao users;
     private final AccountService accounts;
     private final JdbcWorkoutStatusDao workouts = new JdbcWorkoutStatusDao();
 
     public WorkoutStatusService(TransactionManager transactions, UserDao users, AccountService accounts) {
+        this(transactions, users, accounts, new JdbcNotificationDao()::insertResult);
+    }
+
+    WorkoutStatusService(TransactionManager transactions, UserDao users, AccountService accounts, ResultWriter writer) {
+        this.writer = writer;
         this.transactions = transactions;
         this.users = users;
         this.accounts = accounts;
@@ -42,6 +54,8 @@ public final class WorkoutStatusService {
             if (status == action.to()) return new Result(Outcome.ALREADY_APPLIED, current);
             if (!action.allows(status)) return new Result(Outcome.INVALID_TRANSITION, current);
             workouts.apply(c, workoutId, action);
+            if (action == WorkoutAction.COMPLETE || action == WorkoutAction.STOP)
+                writer.insert(c, workoutId, action);
             return new Result(Outcome.APPLIED, Optional.of(action.to()));
         });
     }
