@@ -1,14 +1,14 @@
 # Postavka i verifikacija razvojne baze podataka (FP-5)
 
-Ovaj dokument opisuje postupak kreiranja prazne razvojne MySQL baze i pokretanja početne Flyway migracije (`V1__init.sql`).
+Ovaj dokument opisuje postupak kreiranja prazne razvojne MySQL baze i pokretanja Flyway migracija V1 i V2.
 
 ## 1. Korištene verzije alata
 * **MySQL Server:** 8.0.x (lokalni primjer 8.0.46)
 * **Flyway CLI:** 10.20.0 (Redgate Community Edition)
 * **JDBC Driver:** MySQL Connector/J (`mysql-connector-j-x.x.x.jar` — uključen u `drivers/` direktorij Flyway CLI instalacije)
-* **Migracijska skripta:** `core/src/main/resources/db/migration/V1__init.sql`
+* Migracije su u `core/src/main/resources/db/migration`.
 
-> **Napomena:** Flyway izvršava isključivo `core/src/main/resources/db/migration/V1__init.sql`. Nemojte ručno pokretati `schema.sql` prije Flyway migracije kako bi se ispravno testirao prelazak iz potpuno prazne baze.
+> **Napomena:** Flyway izvršava verzionisane skripte po redoslijedu. Upute za postojeću V1 bazu su u [FP-28](fp-28.md). Nemojte ručno pokretati `schema.sql` prije Flyway migracije kako bi se ispravno testirao prelazak iz potpuno prazne baze.
 
 ---
 
@@ -69,15 +69,7 @@ flyway migrate
 
 ### Očekivani rezultat:
 
-Prvi flyway info prikazuje migraciju 1 - init u stanju Pending.
-
-Prvi flyway migrate kreira flyway_schema_history i primjenjuje verziju v1 (Successfully applied 1 migration). (MySQL može prikazati upozorenje Error Code: 1681 za zastarjelu širinu prikaza cijelih brojeva, što ne utiče na kreiranje tabela).
-
-flyway validate potvrđuje da je 1 migracija uspješno validirana (Successfully validated 1 migration).
-
-Drugi flyway info prikazuje status Success.
-
-Drugi flyway migrate potvrđuje idempotentnost porukom Schema fitness_promjena_s14 is up to date. No migration necessary.
+Na praznoj bazi Flyway primjenjuje V1 i V2. Na bazi s uspješno primijenjenim V1 očekuje se samo V2 kao Pending. Nakon migracije provjeri da validate prolazi i da su obje verzije označene kao Success. Naredni migrate ne treba primijeniti nove promjene.
 
 ## 4. Verifikacija strukture i ograničenja u bazi
 
@@ -103,9 +95,9 @@ SHOW CREATE TABLE nutrition_plans;
 
 ### Očekivani rezultat:
 
-flyway_schema_history sadrži jedan zapis za V1__init.sql sa success = 1.
+flyway_schema_history sadrži zapise za V1 i V2 sa success = 1.
 
-broj_aplikacijskih_tabela iznosi tačno 18 (tabela users je prazna jer se prvi administrator kreira naknadno kroz aplikacijski seed).
+broj_aplikacijskih_tabela iznosi 19 uključujući client_blocks na čistoj instalaciji V2.
 
 ## Database Connection Infrastructure
 

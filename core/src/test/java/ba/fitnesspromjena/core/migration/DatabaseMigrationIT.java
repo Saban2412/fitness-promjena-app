@@ -23,6 +23,7 @@ class DatabaseMigrationIT extends MySqlIntegrationTest {
                 "users",
                 "trainers",
                 "clients",
+                "client_blocks",
                 "auth_tokens",
                 "refresh_tokens",
                 "client_questionnaires",
