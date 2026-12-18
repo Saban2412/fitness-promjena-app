@@ -44,6 +44,8 @@ public final class WorkoutStatusService {
             case CANCEL -> AccessPolicy.Action.CANCEL_WORKOUT;
         });
         return transactions.execute(c -> {
+            if ((action == WorkoutAction.COMPLETE || action == WorkoutAction.STOP)
+                    && !workouts.lockRecipient(c, actor.id())) throw new AccessPolicy.AccessDeniedException();
             if (!workouts.lockActor(c, actor.id(), actor.role())
                     || users.findById(c, actor.id()).filter(accounts::canSignIn).isEmpty()) {
                 throw new AccessPolicy.AccessDeniedException();

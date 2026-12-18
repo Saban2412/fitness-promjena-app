@@ -18,7 +18,7 @@ public record WorkoutOverview(long id, long clientId, String clientName, String 
     }
 
     public record Details(WorkoutOverview workout, Instant startedAt, Instant finishedAt,
-                          String notes, List<Movement> exercises) {
+                          String notes, boolean stoppedByBlock, List<Movement> exercises) {
         public Details { exercises = List.copyOf(exercises); }
     }
 }

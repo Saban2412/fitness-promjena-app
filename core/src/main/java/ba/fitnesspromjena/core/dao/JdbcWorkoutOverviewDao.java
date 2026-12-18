@@ -30,14 +30,14 @@ public final class JdbcWorkoutOverviewDao {
     }
 
     public Optional<Details> find(Connection c, long trainer, long id) throws SQLException {
-        String sql = COLUMNS + ", w.started_at, w.finished_at, w.trainer_notes " + OWNED + " AND w.id=?";
+        String sql = COLUMNS + ", w.started_at, w.finished_at, w.trainer_notes, w.stopped_by_block_id " + OWNED + " AND w.id=?";
         try (var q = c.prepareStatement(sql)) {
             q.setLong(1, trainer);
             q.setLong(2, id);
             try (var r = q.executeQuery()) {
                 if (!r.next()) return Optional.empty();
                 return Optional.of(new Details(summary(r), utc(r, "started_at"), utc(r, "finished_at"),
-                        r.getString("trainer_notes"), movements(c, trainer, id)));
+                        r.getString("trainer_notes"), r.getObject("stopped_by_block_id") != null, movements(c, trainer, id)));
             }
         }
     }

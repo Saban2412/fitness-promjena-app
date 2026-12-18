@@ -9,6 +9,17 @@ import java.sql.SQLException;
 import java.util.Optional;
 
 public final class JdbcWorkoutStatusDao {
+    // Lock the notification recipient before the client, in the same order as trainer writes.
+    public boolean lockRecipient(Connection c, long client) throws SQLException {
+        try (var q = c.prepareStatement("""
+                SELECT t.id FROM clients cl JOIN users t ON t.id=cl.trainer_id
+                WHERE cl.user_id=? FOR SHARE OF t
+                """)) {
+            q.setLong(1, client);
+            try (var rows = q.executeQuery()) { return rows.next(); }
+        }
+    }
+
     public boolean lockActor(Connection c, long actorId, UserRole role) throws SQLException {
         try (var q = c.prepareStatement("SELECT id FROM users WHERE id=? AND role=? FOR UPDATE")) {
             q.setLong(1, actorId);

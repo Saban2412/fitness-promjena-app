@@ -9,15 +9,16 @@ import java.time.LocalDateTime;
 import java.util.*;
 
 public final class JdbcWorkoutDao {
-    public boolean lockClient(Connection c, long owner, long client) throws SQLException {
+    public boolean lockClient(Connection c, long owner, long client, LocalDateTime now) throws SQLException {
         try (var q = c.prepareStatement("""
                 SELECT u.id FROM users u JOIN clients cl ON cl.user_id=u.id
                 WHERE cl.trainer_id=? AND u.id=? AND u.role='CLIENT'
-                  AND u.status='ACTIVE'
+                  AND (u.status='ACTIVE' OR (u.status='BLOCKED' AND u.blocked_until<=?))
                 FOR UPDATE
                 """)) {
             q.setLong(1, owner);
             q.setLong(2, client);
+            q.setObject(3, now);
             try (var r = q.executeQuery()) { return r.next(); }
         }
     }

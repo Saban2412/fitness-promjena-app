@@ -65,7 +65,7 @@ public final class WorkoutAssignmentService {
         long owner = AccessPolicy.require(actor, AccessPolicy.Action.ASSIGN_WORKOUT).id();
         return tx.execute(c -> {
             requireTrainer(c, owner);
-            if (!workouts.lockClient(c, owner, request.clientId()))
+            if (!workouts.lockClient(c, owner, request.clientId(), accounts.utcNow()))
                 return new Result(Status.CLIENT_UNAVAILABLE, 0);
             if (request.source().isPresent()) {
                 long id = request.source().orElseThrow().id();
