@@ -5,6 +5,7 @@ import ba.fitnesspromjena.core.config.DatabaseConfig;
 import ba.fitnesspromjena.core.dao.JdbcUserDao;
 import ba.fitnesspromjena.core.service.AccountService;
 import ba.fitnesspromjena.core.service.TrainerService;
+import ba.fitnesspromjena.core.service.BackupService;
 import ba.fitnesspromjena.core.service.AuthenticatedUser;
 import ba.fitnesspromjena.core.util.TransactionManager;
 import ba.fitnesspromjena.desktop.controller.LoginFlow;
@@ -51,17 +52,21 @@ public final class FitnessPromjenaApp extends Application {
         private AutoCloseable pool;
         private AccountService service;
         private TrainerService trainers;
+        private BackupService backups;
         private boolean closed;
 
         private synchronized AccountService service() throws SQLException {
             if (closed) throw new SQLException("Application closed");
             if (service == null) {
-                var source = DataSourceFactory.create(DatabaseConfig.fromEnvironment());
+                var config = DatabaseConfig.fromEnvironment();
+                var source = DataSourceFactory.create(config);
                 try {
                     var tx = new TransactionManager(source);
                     var users = new JdbcUserDao();
-                    service = new AccountService(tx, users);
-                    trainers = new TrainerService(tx, users, service);
+                    var accounts = new AccountService(tx, users);
+                    trainers = new TrainerService(tx, users, accounts);
+                    backups = new BackupService(tx, users, accounts, config.getUrl());
+                    service = accounts;
                     pool = source;
                 } catch (RuntimeException failure) {
                     source.close();
@@ -84,6 +89,12 @@ public final class FitnessPromjenaApp extends Application {
                                             String email, String password) throws SQLException {
             service();
             return trainers.createTrainer(actor, first, last, email, password);
+        }
+
+        @Override public java.nio.file.Path backup(AuthenticatedUser actor)
+                throws SQLException, BackupService.Failure {
+            service();
+            return backups.run(actor);
         }
 
         @Override public synchronized void close() throws Exception {

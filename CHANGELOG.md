@@ -2,6 +2,7 @@
 
 ### Added
 
+- FP-19 Admin-only MySQL exports with file checks, backup history and desktop feedback.
 - User account model with role and status enums.
 - JDBC-based user account persistence and lookup.
 - Controlled duplicate email handling.
