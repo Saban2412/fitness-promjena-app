@@ -45,6 +45,11 @@ public final class AccountService {
         this.clock = Objects.requireNonNull(clock);
     }
 
+    User preparePendingClient(String firstName, String lastName) {
+        return new User(null, UserRole.CLIENT, name(firstName), name(lastName),
+                null, null, null, UserStatus.PENDING, null, null, null, null);
+    }
+
     User prepareAccount(
             UserRole role,
             String firstName,
