@@ -156,28 +156,20 @@ public final class AccountService {
             return Optional.empty();
         }
 
-        return found
+        // A block or credential change may have happened during password verification.
+        return transactions.execute(c -> users.findById(c, found.orElseThrow().id()))
+                .filter(user -> login.equals(user.email()) && encoded.get().equals(user.passwordHash()))
                 .filter(this::canSignIn)
-                .map(user -> new AuthenticatedUser(
-                        user.id(),
-                        user.role()
-                ));
+                .map(user -> new AuthenticatedUser(user.id(), user.role()));
+    }
+
+    LocalDateTime utcNow() {
+        return LocalDateTime.now(clock.withZone(java.time.ZoneOffset.UTC))
+                .truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
     }
 
     boolean canSignIn(User user) {
-
-        return switch (user.status()) {
-
-            case ACTIVE -> true;
-
-            case PENDING -> false;
-
-            case BLOCKED ->
-                    user.blockedUntil() != null
-                            && !user.blockedUntil().isAfter(
-                            LocalDateTime.now(clock)
-                    );
-        };
+        return user.status().effective(user.blockedUntil(), utcNow()) == UserStatus.ACTIVE;
     }
 
     private static String normalize(String email) {

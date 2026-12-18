@@ -12,6 +12,7 @@ public final class AccessPolicy {
         CREATE_TRAINER,
         CREATE_CLIENT,
         VIEW_CLIENTS,
+        MANAGE_CLIENT_ACCESS,
         MANAGE_EXERCISES,
         MANAGE_TEMPLATES,
         ASSIGN_WORKOUT,
@@ -40,7 +41,7 @@ public final class AccessPolicy {
 
         boolean allowed = switch (action) {
 
-            case VIEW_TRAINER_HOME, CREATE_CLIENT, VIEW_CLIENTS, MANAGE_EXERCISES, MANAGE_TEMPLATES,
+            case VIEW_TRAINER_HOME, CREATE_CLIENT, VIEW_CLIENTS, MANAGE_CLIENT_ACCESS, MANAGE_EXERCISES, MANAGE_TEMPLATES,
                     ASSIGN_WORKOUT, VIEW_WORKOUTS, VIEW_NOTIFICATIONS, CANCEL_WORKOUT ->
                     actor.role() == UserRole.TRAINER;
 

@@ -1,6 +1,10 @@
 package ba.fitnesspromjena.core.service;
 
 import ba.fitnesspromjena.core.model.ClientSummary;
+import ba.fitnesspromjena.core.model.ClientBlock;
+import ba.fitnesspromjena.core.model.UserStatus;
+import ba.fitnesspromjena.core.dao.JdbcClientBlockDao;
+import java.time.Instant;
 import ba.fitnesspromjena.core.model.ClientProfile;
 import java.util.List;
 
@@ -27,6 +31,7 @@ public final class ClientService {
     private final AccountService accounts;
     private final JdbcClientDao clients = new JdbcClientDao();
     private final Clock clock;
+    private final JdbcClientBlockDao blocks = new JdbcClientBlockDao();
 
     public ClientService(TransactionManager transactions, UserDao users, AccountService accounts) {
         this(transactions, users, accounts, Clock.systemUTC());
@@ -44,7 +49,9 @@ public final class ClientService {
         String query = term == null ? "" : term.strip().replaceAll("\\s+", " ");
         return transactions.execute(c -> {
             requireTrainer(c, owner);
-            return clients.search(c, owner, query);
+            var time = accounts.utcNow();
+            blocks.clearExpired(c, owner, time);
+            return clients.search(c, owner, query, time);
         });
     }
 
@@ -52,7 +59,61 @@ public final class ClientService {
         long owner = AccessPolicy.require(actor, AccessPolicy.Action.VIEW_CLIENTS).id();
         return transactions.execute(c -> {
             requireTrainer(c, owner);
-            return clients.profile(c, owner, clientId);
+            return clients.profile(c, owner, clientId, accounts.utcNow());
+        });
+    }
+
+    public Optional<ClientBlock.Overview> access(AuthenticatedUser actor, long client) throws SQLException {
+        long owner = AccessPolicy.require(actor, AccessPolicy.Action.MANAGE_CLIENT_ACCESS).id();
+        return transactions.execute(c -> {
+            requireTrainer(c, owner);
+            var time = accounts.utcNow();
+            var data = clients.profile(c, owner, client, time);
+            if (data.isEmpty()) return Optional.empty();
+            return Optional.of(new ClientBlock.Overview(data.get(), blocks.history(c, owner, client),
+                    time, blocks.running(c, owner, client)));
+        });
+    }
+
+    public enum AccessOutcome { BLOCKED, RELEASED, UNAVAILABLE, INVALID_DEADLINE, CONFIRM_STOP }
+    public record AccessResult(AccessOutcome outcome, int stopped) {}
+
+    public AccessResult block(AuthenticatedUser actor, long client, Instant deadline, String reason,
+                              boolean confirmStop) throws SQLException {
+        long owner = AccessPolicy.require(actor, AccessPolicy.Action.MANAGE_CLIENT_ACCESS).id();
+        String note = ClientBlock.normalize(reason);
+        if (deadline != null && (deadline.isBefore(Instant.EPOCH)
+                || deadline.isAfter(Instant.parse("9999-12-31T23:59:59.999Z"))))
+            return new AccessResult(AccessOutcome.INVALID_DEADLINE, 0);
+        var until = deadline == null ? null : LocalDateTime.ofInstant(deadline, ZoneOffset.UTC)
+                .truncatedTo(ChronoUnit.MILLIS);
+        return transactions.execute(c -> {
+            requireTrainer(c, owner);
+            if (!blocks.lockOwned(c, owner, client)) return new AccessResult(AccessOutcome.UNAVAILABLE, 0);
+            var time = accounts.utcNow();
+            if (until != null && !until.isAfter(time)) return new AccessResult(AccessOutcome.INVALID_DEADLINE, 0);
+            var profile = clients.profile(c, owner, client, time);
+            if (profile.isEmpty() || profile.get().client().status() != UserStatus.ACTIVE)
+                return new AccessResult(AccessOutcome.UNAVAILABLE, 0);
+            int running = blocks.lockRunning(c, owner, client);
+            if (running > 0 && !confirmStop) return new AccessResult(AccessOutcome.CONFIRM_STOP, running);
+            int stopped = blocks.block(c, owner, client, time, until, note);
+            if (stopped != running) throw new SQLException("Unexpected workout count while blocking");
+            return new AccessResult(AccessOutcome.BLOCKED, stopped);
+        });
+    }
+
+    public AccessResult unblock(AuthenticatedUser actor, long client, long expectedBlock) throws SQLException {
+        long owner = AccessPolicy.require(actor, AccessPolicy.Action.MANAGE_CLIENT_ACCESS).id();
+        return transactions.execute(c -> {
+            requireTrainer(c, owner);
+            var unavailable = new AccessResult(AccessOutcome.UNAVAILABLE, 0);
+            if (!blocks.lockOwned(c, owner, client)) return unavailable;
+            var time = accounts.utcNow();
+            var history = blocks.history(c, owner, client);
+            if (history.isEmpty() || history.getFirst().id() != expectedBlock
+                    || !blocks.release(c, owner, client, expectedBlock, time)) return unavailable;
+            return new AccessResult(AccessOutcome.RELEASED, 0);
         });
     }
 

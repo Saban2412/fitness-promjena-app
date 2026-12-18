@@ -15,9 +15,9 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 
 public final class JdbcClientDao {
-    public List<ClientSummary> search(Connection c, long trainerId, String term) throws SQLException {
+    public List<ClientSummary> search(Connection c, long trainerId, String term, LocalDateTime now) throws SQLException {
         try (var q = c.prepareStatement("""
-                SELECT u.id, u.first_name, u.last_name, u.status
+                SELECT u.id, u.first_name, u.last_name, u.blocked_until, u.status
                 FROM clients cl JOIN users u ON u.id = cl.user_id
                 WHERE cl.trainer_id = ? AND u.role = 'CLIENT'
                   AND (LOCATE(?, CONCAT(u.first_name, ' ', u.last_name)) > 0
@@ -29,15 +29,15 @@ public final class JdbcClientDao {
             for (int i = 2; i <= 4; i++) q.setString(i, term);
             var clients = new ArrayList<ClientSummary>();
             try (var rows = q.executeQuery()) {
-                while (rows.next()) clients.add(summary(rows));
+                while (rows.next()) clients.add(summary(rows, now));
             }
             return List.copyOf(clients);
         }
     }
 
-    public Optional<ClientProfile> profile(Connection c, long trainerId, long clientId) throws SQLException {
+    public Optional<ClientProfile> profile(Connection c, long trainerId, long clientId, LocalDateTime now) throws SQLException {
         try (var q = c.prepareStatement("""
-                SELECT u.id, u.first_name, u.last_name, u.status, u.email,
+                SELECT u.id, u.first_name, u.last_name, u.blocked_until, u.status, u.email,
                        u.created_at, cl.questionnaire_completed_at
                 FROM clients cl JOIN users u ON u.id = cl.user_id
                 WHERE cl.trainer_id = ? AND cl.user_id = ? AND u.role = 'CLIENT'
@@ -46,16 +46,17 @@ public final class JdbcClientDao {
             q.setLong(2, clientId);
             try (var rows = q.executeQuery()) {
                 if (!rows.next()) return Optional.empty();
-                return Optional.of(new ClientProfile(summary(rows), rows.getString("email"),
+                return Optional.of(new ClientProfile(summary(rows, now), rows.getString("email"),
                         rows.getObject("created_at", LocalDateTime.class),
                         rows.getObject("questionnaire_completed_at", LocalDateTime.class)));
             }
         }
     }
 
-    private ClientSummary summary(ResultSet row) throws SQLException {
+    private ClientSummary summary(ResultSet row, LocalDateTime now) throws SQLException {
         return new ClientSummary(row.getLong("id"), row.getString("first_name"),
-                row.getString("last_name"), UserStatus.valueOf(row.getString("status")));
+                row.getString("last_name"), UserStatus.valueOf(row.getString("status"))
+                        .effective(row.getObject("blocked_until", LocalDateTime.class), now));
     }
 
     public record Token(long id, String hash, LocalDateTime expiresAt, LocalDateTime usedAt, int attempts) {}
