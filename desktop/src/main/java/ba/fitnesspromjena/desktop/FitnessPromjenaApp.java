@@ -6,6 +6,7 @@ import ba.fitnesspromjena.core.dao.JdbcUserDao;
 import ba.fitnesspromjena.core.service.AccountService;
 import ba.fitnesspromjena.core.service.ExerciseService;
 import ba.fitnesspromjena.core.service.TemplateService;
+import ba.fitnesspromjena.core.service.WorkoutAssignmentService;
 import ba.fitnesspromjena.desktop.controller.TrainerWorkspace;
 import ba.fitnesspromjena.core.service.ClientService;
 import ba.fitnesspromjena.core.service.TrainerService;
@@ -38,7 +39,7 @@ public final class FitnessPromjenaApp extends Application {
         TrainerController controller = loader.getController();
         flow = new LoginFlow(session, accounts, worker, Platform::runLater, controller);
         controller.bind(flow, name -> new TrainerWorkspace(name, session.currentUser().orElseThrow(),
-                accounts.clients, accounts.exercises, accounts.templates, worker, flow::logout));
+                accounts.clients, accounts.exercises, accounts.templates, accounts.assignments, worker, flow::logout));
         stage.setTitle("Fitness Promjena");
         stage.setMinWidth(800);
         stage.setMinHeight(650);
@@ -59,6 +60,7 @@ public final class FitnessPromjenaApp extends Application {
         private TrainerService trainers;
         private ExerciseService exercises;
         private TemplateService templates;
+        private WorkoutAssignmentService assignments;
         private ClientService clients;
         private BackupService backups;
         private boolean closed;
@@ -73,6 +75,7 @@ public final class FitnessPromjenaApp extends Application {
                     var users = new JdbcUserDao();
                     var accounts = new AccountService(tx, users);
                     trainers = new TrainerService(tx, users, accounts);
+                    assignments = new WorkoutAssignmentService(tx, users, accounts);
                     clients = new ClientService(tx, users, accounts);
                     exercises = new ExerciseService(tx, users, accounts);
                     templates = new TemplateService(tx, users, accounts);
