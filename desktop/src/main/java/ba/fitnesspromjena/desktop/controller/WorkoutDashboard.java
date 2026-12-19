@@ -286,6 +286,7 @@ final class WorkoutDashboard extends VBox {
         if (data.startedAt() != null) nodes.add(text("Početak  " + clock.format(data.startedAt()), "muted"));
         if (data.finishedAt() != null) nodes.add(text((row.status() == WorkoutStatus.STOPPED ? "Prekid  " : "Kraj  ")
                 + clock.format(data.finishedAt()), "muted"));
+        if (data.stoppedByBlock()) nodes.add(text("Sistemski prekid zbog blokade naloga", "muted"));
         if (data.notes() != null && !data.notes().isBlank()) nodes.add(text(data.notes(), "value"));
         if (WorkoutAction.CANCEL.allows(row.status())) {
             var cancel = new Button("Otkaži trening");

@@ -135,7 +135,25 @@ final class AssignmentPane extends VBox {
     }
 
     void enter() {
-        if (!isDisabled() && (!initialized || !hasDraft())) refresh();
+        if (isDisabled()) return;
+        if (!initialized || !hasDraft()) {
+            refresh();
+            return;
+        }
+        var selected = client.getValue();
+        run(this::activeClients, choices -> {
+            client.getItems().setAll(choices);
+            client.setValue(choices.stream().filter(o -> selected != null && selected.id() == o.id())
+                    .findFirst().orElse(null));
+            boolean removed = selected != null && client.getValue() == null;
+            notice(removed ? "Klijent više nije aktivan. Odaberite drugog klijenta."
+                    : "Nacrt treninga je sačuvan.", removed);
+        }, () -> notice("Lista nije osvježena. Pristup se ponovo provjerava pri dodjeli.", true));
+    }
+
+    private List<Choice> activeClients() throws java.sql.SQLException {
+        return clients.search(actor, "").stream().filter(person -> person.status() == UserStatus.ACTIVE)
+                .map(person -> new Choice(person.id(), person.fullName())).toList();
     }
 
     private void clearDraft() {
@@ -151,9 +169,7 @@ final class AssignmentPane extends VBox {
     }
 
     private void refresh() {
-        run(() -> new Options(clients.search(actor, "").stream()
-                        .filter(person -> person.status() == UserStatus.ACTIVE)
-                        .map(person -> new Choice(person.id(), person.fullName())).toList(),
+        run(() -> new Options(activeClients(),
                 templates.list(actor).stream().map(plan -> new Choice(plan.id(), plan.name())).toList(),
                 exercises.search(actor, "", false)), options -> {
                     clearDraft();

@@ -1,6 +1,6 @@
 package ba.fitnesspromjena.desktop.controller;
 
-import ba.fitnesspromjena.core.model.ClientProfile;
+import ba.fitnesspromjena.core.model.ClientBlock;
 import ba.fitnesspromjena.core.model.ClientSummary;
 import ba.fitnesspromjena.core.model.UserStatus;
 import ba.fitnesspromjena.core.service.AuthenticatedUser;
@@ -10,6 +10,8 @@ import javafx.scene.control.*;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import java.time.ZoneId;
+import java.time.Instant;
+import java.time.LocalDate;
 import javafx.scene.layout.*;
 
 import java.time.format.DateTimeFormatter;
@@ -83,7 +85,9 @@ final class ClientDirectory extends VBox {
         getChildren().addAll(new HBox(10, query, find, reset, add), body, count);
     }
 
-    void refresh() {
+    void refresh() { refresh(0, ""); }
+
+    private void refresh(long selectedId, String feedback) {
         add.setDisable(true);
         String term = query.getText().strip();
         list.getItems().clear();
@@ -93,10 +97,14 @@ final class ClientDirectory extends VBox {
         tasks.submit(() -> service.search(actor, term), rows -> {
             add.setDisable(false);
             list.getItems().setAll(rows);
-            count.setText("Broj klijenata: " + rows.size());
+            count.setText(feedback.isEmpty() ? "Broj klijenata: " + rows.size() : feedback);
             list.setPlaceholder(label(term.isEmpty() ? "Još nemate klijenata." : "Nema rezultata.", "muted"));
             hint(rows.isEmpty() ? (term.isEmpty() ? "Ovdje će se prikazati podaci odabranog klijenta."
                     : "Promijenite pretragu ili odaberite „Prikaži sve“.") : "Odaberite klijenta s liste.");
+            rows.stream().filter(row -> row.id() == selectedId).findFirst().ifPresent(row -> {
+                list.getSelectionModel().select(row);
+                list.scrollTo(row);
+            });
         }, () -> {
             add.setDisable(false);
             list.setPlaceholder(label("Lista nije dostupna.", "muted"));
@@ -107,7 +115,7 @@ final class ClientDirectory extends VBox {
     private void open(long id) {
         add.setDisable(false);
         hint("Učitavanje profila…");
-        tasks.submit(() -> service.profile(actor, id), result ->
+        tasks.submit(() -> service.access(actor, id), result ->
                 result.ifPresentOrElse(this::render, () -> hint("Profil nije dostupan. Osvježite listu.")),
                 () -> hint("Profil nije učitan. Ponovite pretragu."));
     }
@@ -116,10 +124,11 @@ final class ClientDirectory extends VBox {
         profile.getChildren().setAll(label("Profil klijenta", "heading"), label(message, "muted"));
     }
 
-    private void render(ClientProfile data) {
+    private void render(ClientBlock.Overview access) {
+        var data = access.profile();
         var client = data.client();
         profile.getChildren().setAll(label("PROFIL KLIJENTA  /  #" + client.id(), "eyebrow"),
-                label(client.fullName(), "heading"), label(status(client.status()), "badge"));
+                label(client.fullName(), "heading"), label(status(client.status()), client.status() == UserStatus.BLOCKED ? "blocked-badge" : "badge"));
         field("E-mail adresa", data.email() == null ? "Još nije unesena" : data.email());
         field("Nalog kreiran", DATE.format(data.createdAt()));
         field("Upitnik", data.questionnaireCompletedAt() == null ? "Nije popunjen"
@@ -128,7 +137,120 @@ final class ClientDirectory extends VBox {
             var replace = new Button("Generiši novi kod");
             replace.setOnAction(e -> confirmReplacement(client));
             profile.getChildren().add(replace);
+            return;
         }
+        var manage = new Button(client.status() == UserStatus.BLOCKED ? "Odblokiraj klijenta" : "Blokiraj klijenta");
+        if (client.status() == UserStatus.BLOCKED) {
+            if (access.history().isEmpty()) {
+                profile.getChildren().add(label("Nedostaje zapis o blokadi. Provjerite migraciju V2.", "error"));
+                return;
+            }
+            var current = access.history().getFirst();
+            field("Blokada", current.until() == null ? "Do ručnog odblokiranja" : "Do " + local(current.until()));
+            if (current.reason() != null) field("Interni razlog", current.reason());
+            manage.setOnAction(e -> {
+                if (confirm("Odblokirati klijenta?", client.fullName() + "\nPrekinuti treninzi ostaju prekinuti."))
+                    change(client, () -> service.unblock(actor, client.id(), current.id()));
+            });
+        } else {
+            manage.getStyleClass().add("block-client");
+            manage.setOnAction(e -> form(access));
+        }
+        var reload = new Button("Osvježi");
+        reload.getStyleClass().add("secondary");
+        reload.setOnAction(e -> refresh(client.id(), ""));
+        profile.getChildren().add(new FlowPane(8, 8, manage, reload));
+        if (access.history().isEmpty()) return;
+        profile.getChildren().add(label("Historija blokada", "field-title"));
+        for (var entry : access.history()) {
+            var end = entry.endedAt(access.asOf());
+            String state = end == null ? "Aktivna" : (entry.released() == null ? "Istekla " : "Odblokiran ") + local(end);
+            profile.getChildren().addAll(new Separator(),
+                    label(entry.started() == null ? "Blokada prije V2" : local(entry.started()), "caption"),
+                    label(state, "muted"),
+                    label(entry.until() == null ? "Bez roka" : "Planirani istek: " + local(entry.until()), "detail"));
+            if (entry.reason() != null) profile.getChildren().add(label(entry.reason(), "value"));
+            if (entry.stopped() > 0) profile.getChildren().add(label("Prekinutih treninga: " + entry.stopped(), "detail"));
+        }
+    }
+
+    private static String local(java.time.LocalDateTime utc) {
+        return InvitationForm.deadline(utc, ZoneId.systemDefault());
+    }
+
+    private boolean confirm(String title, String details) {
+        var dialog = new Alert(Alert.AlertType.CONFIRMATION, details, ButtonType.YES, ButtonType.NO);
+        dialog.initOwner(getScene().getWindow());
+        dialog.setHeaderText(title);
+        return dialog.showAndWait().orElse(ButtonType.NO) == ButtonType.YES;
+    }
+
+    private void form(ClientBlock.Overview access) {
+        var client = access.profile().client();
+        var zone = ZoneId.systemDefault();
+        var temporary = new CheckBox("Privremena blokada");
+        var day = new DatePicker(LocalDate.now(zone).plusDays(1));
+        day.setEditable(false);
+        day.setPrefWidth(150);
+        var time = new TextField("00:00");
+        time.setPrefColumnCount(5);
+        var duration = new VBox(6, label("Istek · " + zone.getId() + " (HH:mm)", "muted"),
+                new FlowPane(6, 6, day, time));
+        duration.visibleProperty().bind(temporary.selectedProperty());
+        duration.managedProperty().bind(temporary.selectedProperty());
+        var reason = new TextArea();
+        reason.setWrapText(true);
+        reason.setPrefRowCount(2);
+        reason.setPromptText("Opcionalno, do 255 znakova");
+        var error = label("", "error");
+        var back = new Button("Odustani");
+        back.getStyleClass().add("secondary");
+        back.setOnAction(e -> open(client.id()));
+        var apply = new Button("Blokiraj");
+        apply.getStyleClass().add("block-client");
+        apply.setOnAction(e -> {
+            try {
+                String note = ClientBlock.normalize(reason.getText());
+                Instant until = temporary.isSelected() ? WorkoutTime.parse(day.getValue(), time.getText(), zone) : null;
+                if (until != null && !until.isAfter(Instant.now()))
+                    throw new IllegalArgumentException("Istek blokade mora biti u budućnosti.");
+                String deadline = until == null ? "Do ručnog odblokiranja" : "Do " + local(
+                        java.time.LocalDateTime.ofInstant(until, java.time.ZoneOffset.UTC));
+                String warning = access.running() == 0 ? "" :
+                        "\nTreninga u toku: " + access.running() + ". Svi će biti trajno prekinuti.";
+                if (confirm("Blokirati klijenta?", client.fullName() + " · #" + client.id() + "\n" + deadline + warning))
+                    block(client, until, note, access.running() > 0);
+            } catch (IllegalArgumentException invalid) {
+                error.setText(invalid.getMessage());
+            }
+        });
+        profile.getChildren().setAll(label("Blokiranje klijenta", "heading"), label(client.fullName(), "caption"),
+                label("Pristup se ukida do ručnog odblokiranja ili do odabranog roka.", "muted"),
+                temporary, duration, label("Interni razlog · vidi samo trener", "field-title"), reason,
+                error, new FlowPane(8, 8, apply, back));
+    }
+
+    private void block(ClientSummary client, Instant until, String note, boolean stop) {
+        change(client, () -> service.block(actor, client.id(), until, note, stop));
+    }
+
+    private void change(ClientSummary client, PageTasks.Work<ClientService.AccessResult> work) {
+        if (isDisabled()) return;
+        setDisable(true);
+        tasks.submit(work, result -> {
+            setDisable(false);
+            String feedback = switch (result.outcome()) {
+                case BLOCKED -> "Klijent je blokiran. Prekinuto treninga: " + result.stopped();
+                case RELEASED -> "Klijent je odblokiran.";
+                case UNAVAILABLE -> "Stanje je promijenjeno ili klijent nije dostupan.";
+                case INVALID_DEADLINE -> "Rok nije važeći. Odaberite budući termin.";
+                case CONFIRM_STOP -> "Trening je započet. Ponovite blokiranje i potvrdite prekid.";
+            };
+            refresh(client.id(), feedback);
+        }, () -> {
+            setDisable(false);
+            refresh(client.id(), "Promjena nije potvrđena. Provjerite stanje prije ponavljanja.");
+        });
     }
 
     private void newClient() {

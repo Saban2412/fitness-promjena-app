@@ -71,3 +71,7 @@
 .workspace .cancel-workout:hover { -fx-background-color: #ffd8d2; }
 .workout-dashboard .combo-box, .workout-dashboard .date-picker { -fx-background-color: white; -fx-background-radius: 8; }
 .workout-dashboard .combo-box .list-cell { -fx-padding: 9 10; }
+
+.workspace .blocked-badge { -fx-background-color: #fbe4dd; -fx-padding: 7 12; -fx-background-radius: 6; -fx-text-fill: #942d21; -fx-font-weight: bold; }
+.workspace .block-client { -fx-background-color: #fbe4dd; -fx-text-fill: #942d21; }
+.workspace .block-client:hover { -fx-background-color: #f6cec2; }
