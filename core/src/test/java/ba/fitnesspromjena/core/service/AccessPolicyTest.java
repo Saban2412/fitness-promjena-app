@@ -28,7 +28,8 @@ class AccessPolicyTest {
                             action == Action.VIEW_TRAINER_HOME
                                     || action == Action.CREATE_CLIENT
                                     || action == Action.VIEW_CLIENTS
-                                    || action == Action.MANAGE_EXERCISES;
+                                    || action == Action.MANAGE_EXERCISES
+                                    || action == Action.MANAGE_TEMPLATES;
 
                     case CLIENT -> false;
                 };
