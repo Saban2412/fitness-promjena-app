@@ -34,6 +34,7 @@
             <Label text="Dobro došli," styleClass="muted"/>
             <Label fx:id="name" styleClass="title" wrapText="true" maxHeight="180"/>
             <Region prefHeight="22"/>
+            <Button text="Katalog vježbi" onAction="#openCatalog" maxWidth="Infinity"/>
             <Button fx:id="logoutButton" text="Odjavi se" onAction="#logout" maxWidth="Infinity"/>
         </VBox>
         <VBox fx:id="adminPane" alignment="CENTER_LEFT" spacing="12" maxWidth="475" visible="false" managed="false">
