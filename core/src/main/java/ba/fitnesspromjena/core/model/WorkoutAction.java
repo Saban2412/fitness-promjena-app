@@ -1,6 +1,10 @@
 package ba.fitnesspromjena.core.model;
 
-import static ba.fitnesspromjena.core.model.WorkoutStatus.*;
+import static ba.fitnesspromjena.core.model.WorkoutStatus.ASSIGNED;
+import static ba.fitnesspromjena.core.model.WorkoutStatus.CANCELLED;
+import static ba.fitnesspromjena.core.model.WorkoutStatus.COMPLETED;
+import static ba.fitnesspromjena.core.model.WorkoutStatus.IN_PROGRESS;
+import static ba.fitnesspromjena.core.model.WorkoutStatus.STOPPED;
 
 public enum WorkoutAction {
     START(ASSIGNED, IN_PROGRESS),

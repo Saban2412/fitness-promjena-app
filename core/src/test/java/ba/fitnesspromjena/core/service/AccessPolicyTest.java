@@ -2,9 +2,12 @@ package ba.fitnesspromjena.core.service;
 
 import ba.fitnesspromjena.core.model.UserRole;
 import org.junit.jupiter.api.Test;
-
-import static ba.fitnesspromjena.core.service.AccessPolicy.*;
-import static org.junit.jupiter.api.Assertions.*;
+import static ba.fitnesspromjena.core.service.AccessPolicy.AccessDeniedException;
+import static ba.fitnesspromjena.core.service.AccessPolicy.Action;
+import static ba.fitnesspromjena.core.service.AccessPolicy.AuthenticationRequiredException;
+import static ba.fitnesspromjena.core.service.AccessPolicy.require;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class AccessPolicyTest {
 

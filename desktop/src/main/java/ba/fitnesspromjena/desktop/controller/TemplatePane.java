@@ -1,18 +1,25 @@
 package ba.fitnesspromjena.desktop.controller;
 
 import ba.fitnesspromjena.core.model.WorkoutTemplate;
-import ba.fitnesspromjena.core.model.WorkoutTemplate.*;
+import ba.fitnesspromjena.core.model.WorkoutTemplate.Saved;
 import ba.fitnesspromjena.core.service.AuthenticatedUser;
 import ba.fitnesspromjena.core.service.ExerciseService;
 import ba.fitnesspromjena.core.service.TemplateService;
-import javafx.application.Platform;
-import javafx.geometry.Pos;
-import javafx.scene.control.*;
-import javafx.scene.layout.*;
 import ba.fitnesspromjena.desktop.controller.WorkoutEditor.Choice;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
+import javafx.application.Platform;
+import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
 
 final class TemplatePane extends VBox {
     private record Options(List<Choice> templates, List<Choice> active, List<Choice> archived) {}

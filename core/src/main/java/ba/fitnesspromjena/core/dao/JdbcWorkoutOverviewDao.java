@@ -1,14 +1,19 @@
 package ba.fitnesspromjena.core.dao;
 
 import ba.fitnesspromjena.core.model.WorkoutOverview;
-import ba.fitnesspromjena.core.model.WorkoutOverview.*;
+import ba.fitnesspromjena.core.model.WorkoutOverview.Details;
+import ba.fitnesspromjena.core.model.WorkoutOverview.Movement;
+import ba.fitnesspromjena.core.model.WorkoutOverview.SetEntry;
 import ba.fitnesspromjena.core.model.WorkoutStatus;
-
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 
 public final class JdbcWorkoutOverviewDao {
     private static final String COLUMNS = """

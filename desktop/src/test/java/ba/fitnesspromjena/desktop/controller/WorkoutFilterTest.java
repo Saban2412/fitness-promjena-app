@@ -3,9 +3,14 @@ package ba.fitnesspromjena.desktop.controller;
 import ba.fitnesspromjena.core.model.WorkoutOverview;
 import ba.fitnesspromjena.core.model.WorkoutStatus;
 import ba.fitnesspromjena.desktop.controller.WorkoutFilter.View;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
-import java.time.*;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WorkoutFilterTest {
     private final ZoneId zone = ZoneId.of("Europe/Sarajevo");

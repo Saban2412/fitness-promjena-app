@@ -2,9 +2,15 @@ package ba.fitnesspromjena.core.dao;
 
 import ba.fitnesspromjena.core.model.TrainerNotification;
 import ba.fitnesspromjena.core.model.WorkoutAction;
-import java.sql.*;
-import java.time.*;
-import java.util.*;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
 
 public final class JdbcNotificationDao {
     // Called only for a successful transition, while the workout is locked.

@@ -1,20 +1,25 @@
 package ba.fitnesspromjena.desktop.controller;
 
 import ba.fitnesspromjena.core.service.AuthenticatedUser;
-import ba.fitnesspromjena.core.service.NotificationService;
 import ba.fitnesspromjena.core.service.ClientService;
 import ba.fitnesspromjena.core.service.ExerciseService;
+import ba.fitnesspromjena.core.service.NotificationService;
 import ba.fitnesspromjena.core.service.TemplateService;
 import ba.fitnesspromjena.core.service.WorkoutAssignmentService;
 import ba.fitnesspromjena.core.service.WorkoutOverviewService;
 import ba.fitnesspromjena.core.service.WorkoutStatusService;
+import java.util.concurrent.Executor;
 import javafx.application.Platform;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.layout.*;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 import javafx.scene.shape.SVGPath;
-
-import java.util.concurrent.Executor;
 
 public final class TrainerWorkspace extends BorderPane {
     private NotificationPane inbox;

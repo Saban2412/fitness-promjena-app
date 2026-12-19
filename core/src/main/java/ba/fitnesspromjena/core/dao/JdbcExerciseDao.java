@@ -2,7 +2,10 @@ package ba.fitnesspromjena.core.dao;
 
 import ba.fitnesspromjena.core.model.Exercise;
 import ba.fitnesspromjena.core.model.ExerciseInput;
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 

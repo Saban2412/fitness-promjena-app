@@ -2,7 +2,10 @@ package ba.fitnesspromjena.core.model;
 
 import ba.fitnesspromjena.core.model.WorkoutTemplate.Saved;
 import java.time.Instant;
-import java.util.*;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 
 // The editable plan is independent of its optional persisted source.
 public record WorkoutAssignment(long clientId, Instant scheduledAt, WorkoutTemplate plan,

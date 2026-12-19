@@ -1,24 +1,47 @@
 package ba.fitnesspromjena.core.service;
 
-import ba.fitnesspromjena.core.dao.*;
-import ba.fitnesspromjena.core.model.*;
-import ba.fitnesspromjena.core.model.WorkoutTemplate.*;
+import ba.fitnesspromjena.core.dao.JdbcClientDao;
+import ba.fitnesspromjena.core.dao.JdbcTrainerDao;
+import ba.fitnesspromjena.core.dao.JdbcUserDao;
+import ba.fitnesspromjena.core.model.Exercise;
+import ba.fitnesspromjena.core.model.ExerciseInput;
+import ba.fitnesspromjena.core.model.User;
+import ba.fitnesspromjena.core.model.UserRole;
+import ba.fitnesspromjena.core.model.UserStatus;
+import ba.fitnesspromjena.core.model.WorkoutAssignment;
+import ba.fitnesspromjena.core.model.WorkoutOverview;
+import ba.fitnesspromjena.core.model.WorkoutTemplate;
+import ba.fitnesspromjena.core.model.WorkoutTemplate.Item;
+import ba.fitnesspromjena.core.model.WorkoutTemplate.Series;
 import ba.fitnesspromjena.core.support.MySqlIntegrationTest;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Instant;
-import java.util.*;
-
-import static ba.fitnesspromjena.core.model.UserRole.*;
-import static ba.fitnesspromjena.core.model.WorkoutAction.*;
-import static ba.fitnesspromjena.core.model.WorkoutStatus.*;
-import static ba.fitnesspromjena.core.service.WorkoutStatusService.Outcome.*;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import static ba.fitnesspromjena.core.model.UserRole.CLIENT;
+import static ba.fitnesspromjena.core.model.UserRole.TRAINER;
+import static ba.fitnesspromjena.core.model.WorkoutAction.CANCEL;
+import static ba.fitnesspromjena.core.model.WorkoutAction.COMPLETE;
+import static ba.fitnesspromjena.core.model.WorkoutAction.START;
+import static ba.fitnesspromjena.core.model.WorkoutAction.STOP;
+import static ba.fitnesspromjena.core.model.WorkoutStatus.ASSIGNED;
+import static ba.fitnesspromjena.core.model.WorkoutStatus.CANCELLED;
+import static ba.fitnesspromjena.core.model.WorkoutStatus.COMPLETED;
+import static ba.fitnesspromjena.core.model.WorkoutStatus.IN_PROGRESS;
+import static ba.fitnesspromjena.core.model.WorkoutStatus.STOPPED;
+import static ba.fitnesspromjena.core.service.WorkoutStatusService.Outcome.APPLIED;
+import static ba.fitnesspromjena.core.service.WorkoutStatusService.Outcome.INVALID_TRANSITION;
 import static ba.fitnesspromjena.core.support.TestDataFactory.uniqueEmail;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WorkoutOverviewServiceIT extends MySqlIntegrationTest {
     private static final Instant TIME = Instant.parse("2026-12-19T23:30:00Z");

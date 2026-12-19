@@ -1,10 +1,15 @@
 package ba.fitnesspromjena.core.service;
 
 import ba.fitnesspromjena.core.model.ClientBlock;
-import org.junit.jupiter.api.Test;
 import java.time.LocalDateTime;
-import static ba.fitnesspromjena.core.model.UserStatus.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+import static ba.fitnesspromjena.core.model.UserStatus.ACTIVE;
+import static ba.fitnesspromjena.core.model.UserStatus.BLOCKED;
+import static ba.fitnesspromjena.core.model.UserStatus.PENDING;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ClientBlockTest {
     @Test void exactBoundaryAndManualRelease() {

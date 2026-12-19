@@ -2,12 +2,18 @@ package ba.fitnesspromjena.core.service;
 
 import ba.fitnesspromjena.core.model.WorkoutAction;
 import ba.fitnesspromjena.core.model.WorkoutStatus;
-import org.junit.jupiter.api.Test;
 import java.util.Map;
-
-import static ba.fitnesspromjena.core.model.WorkoutAction.*;
-import static ba.fitnesspromjena.core.model.WorkoutStatus.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+import static ba.fitnesspromjena.core.model.WorkoutAction.CANCEL;
+import static ba.fitnesspromjena.core.model.WorkoutAction.COMPLETE;
+import static ba.fitnesspromjena.core.model.WorkoutAction.START;
+import static ba.fitnesspromjena.core.model.WorkoutAction.STOP;
+import static ba.fitnesspromjena.core.model.WorkoutStatus.ASSIGNED;
+import static ba.fitnesspromjena.core.model.WorkoutStatus.CANCELLED;
+import static ba.fitnesspromjena.core.model.WorkoutStatus.COMPLETED;
+import static ba.fitnesspromjena.core.model.WorkoutStatus.IN_PROGRESS;
+import static ba.fitnesspromjena.core.model.WorkoutStatus.STOPPED;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class WorkoutActionTest {
     @Test void coversEveryActionAndDatabaseStatus() {

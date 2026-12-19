@@ -5,19 +5,24 @@ import ba.fitnesspromjena.core.dao.JdbcUserDao;
 import ba.fitnesspromjena.core.model.ExerciseInput;
 import ba.fitnesspromjena.core.model.UserRole;
 import ba.fitnesspromjena.core.model.WorkoutTemplate;
-import ba.fitnesspromjena.core.model.WorkoutTemplate.*;
+import ba.fitnesspromjena.core.model.WorkoutTemplate.Item;
+import ba.fitnesspromjena.core.model.WorkoutTemplate.Saved;
+import ba.fitnesspromjena.core.model.WorkoutTemplate.Series;
+import ba.fitnesspromjena.core.model.WorkoutTemplate.Summary;
 import ba.fitnesspromjena.core.support.MySqlIntegrationTest;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
-
-import static ba.fitnesspromjena.core.service.TemplateService.Result.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import static ba.fitnesspromjena.core.service.TemplateService.Result.CHANGED_OR_MISSING;
+import static ba.fitnesspromjena.core.service.TemplateService.Result.EXERCISE_UNAVAILABLE;
+import static ba.fitnesspromjena.core.service.TemplateService.Result.SAVED;
 import static ba.fitnesspromjena.core.support.TestDataFactory.uniqueEmail;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TemplateServiceIT extends MySqlIntegrationTest {
     private TemplateService service;

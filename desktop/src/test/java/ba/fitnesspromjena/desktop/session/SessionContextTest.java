@@ -5,7 +5,9 @@ import ba.fitnesspromjena.core.service.AccessPolicy;
 import ba.fitnesspromjena.core.service.AuthenticatedUser;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SessionContextTest {
 

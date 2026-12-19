@@ -1,11 +1,16 @@
 package ba.fitnesspromjena.core.service;
 
 import ba.fitnesspromjena.core.model.WorkoutTemplate;
-import ba.fitnesspromjena.core.model.WorkoutTemplate.*;
-import org.junit.jupiter.api.Test;
+import ba.fitnesspromjena.core.model.WorkoutTemplate.Item;
+import ba.fitnesspromjena.core.model.WorkoutTemplate.Series;
 import java.math.BigDecimal;
-import java.util.*;
-import static org.junit.jupiter.api.Assertions.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class WorkoutTemplateTest {
     @Test void validatesAndCopiesLists() {

@@ -1,11 +1,20 @@
 package ba.fitnesspromjena.core.service;
 
-import ba.fitnesspromjena.core.model.*;
-import ba.fitnesspromjena.core.model.WorkoutTemplate.*;
+import ba.fitnesspromjena.core.model.Exercise;
+import ba.fitnesspromjena.core.model.WorkoutAssignment;
+import ba.fitnesspromjena.core.model.WorkoutTemplate;
+import ba.fitnesspromjena.core.model.WorkoutTemplate.Item;
+import ba.fitnesspromjena.core.model.WorkoutTemplate.Saved;
+import ba.fitnesspromjena.core.model.WorkoutTemplate.Series;
 import java.time.Instant;
-import java.util.*;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WorkoutAssignmentTest {
     private final Item first = new Item(1, 60, List.of(new Series(12, null)));

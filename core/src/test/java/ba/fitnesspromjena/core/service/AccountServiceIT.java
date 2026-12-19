@@ -18,7 +18,11 @@ import java.time.ZoneOffset;
 import java.util.Locale;
 import static ba.fitnesspromjena.core.support.TestDataFactory.uniqueEmail;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AccountServiceIT extends MySqlIntegrationTest {
     private static final String PASSWORD = "Testna fraza broj 42!";

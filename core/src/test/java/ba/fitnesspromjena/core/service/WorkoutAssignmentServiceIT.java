@@ -1,19 +1,37 @@
 package ba.fitnesspromjena.core.service;
 
-import ba.fitnesspromjena.core.dao.*;
-import ba.fitnesspromjena.core.model.*;
-import ba.fitnesspromjena.core.model.WorkoutTemplate.*;
+import ba.fitnesspromjena.core.dao.JdbcUserDao;
+import ba.fitnesspromjena.core.dao.JdbcWorkoutDao;
+import ba.fitnesspromjena.core.model.Exercise;
+import ba.fitnesspromjena.core.model.ExerciseInput;
+import ba.fitnesspromjena.core.model.UserRole;
+import ba.fitnesspromjena.core.model.WorkoutAction;
+import ba.fitnesspromjena.core.model.WorkoutAssignment;
+import ba.fitnesspromjena.core.model.WorkoutStatus;
+import ba.fitnesspromjena.core.model.WorkoutTemplate;
+import ba.fitnesspromjena.core.model.WorkoutTemplate.Item;
+import ba.fitnesspromjena.core.model.WorkoutTemplate.Saved;
+import ba.fitnesspromjena.core.model.WorkoutTemplate.Series;
 import ba.fitnesspromjena.core.support.MySqlIntegrationTest;
+import java.math.BigDecimal;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import java.math.BigDecimal;
-import java.sql.*;
-import java.time.*;
-import java.util.*;
-
-import static ba.fitnesspromjena.core.service.WorkoutAssignmentService.Status.*;
+import static ba.fitnesspromjena.core.service.WorkoutAssignmentService.Status.ASSIGNED;
+import static ba.fitnesspromjena.core.service.WorkoutAssignmentService.Status.CLIENT_UNAVAILABLE;
+import static ba.fitnesspromjena.core.service.WorkoutAssignmentService.Status.SOURCE_CHANGED;
 import static ba.fitnesspromjena.core.support.TestDataFactory.uniqueEmail;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WorkoutAssignmentServiceIT extends MySqlIntegrationTest {
     private static final String PASS = "Test only passphrase 42!";

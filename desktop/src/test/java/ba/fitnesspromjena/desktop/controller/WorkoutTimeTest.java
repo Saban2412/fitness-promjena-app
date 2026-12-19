@@ -1,8 +1,11 @@
 package ba.fitnesspromjena.desktop.controller;
 
-import java.time.*;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class WorkoutTimeTest {
     private final ZoneId zone = ZoneId.of("Europe/Sarajevo");

@@ -2,7 +2,9 @@ package ba.fitnesspromjena.core.service;
 
 import ba.fitnesspromjena.core.model.ExerciseInput;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ExerciseInputTest {
     @Test void validatesForm() {

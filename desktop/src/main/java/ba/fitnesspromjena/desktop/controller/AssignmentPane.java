@@ -1,22 +1,36 @@
 package ba.fitnesspromjena.desktop.controller;
 
+import ba.fitnesspromjena.core.model.Exercise;
 import ba.fitnesspromjena.core.model.UserStatus;
 import ba.fitnesspromjena.core.model.WorkoutAssignment;
 import ba.fitnesspromjena.core.model.WorkoutTemplate.Saved;
-import ba.fitnesspromjena.core.model.Exercise;
-import javafx.application.Platform;
-import ba.fitnesspromjena.core.service.*;
-import javafx.geometry.Pos;
-import javafx.scene.control.*;
-import javafx.scene.layout.*;
-
-import java.time.*;
+import ba.fitnesspromjena.core.service.AuthenticatedUser;
+import ba.fitnesspromjena.core.service.ClientService;
+import ba.fitnesspromjena.core.service.ExerciseService;
+import ba.fitnesspromjena.core.service.TemplateService;
+import ba.fitnesspromjena.core.service.WorkoutAssignmentService;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
-import java.util.List;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
+import javafx.application.Platform;
+import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
 
 final class AssignmentPane extends VBox {
     private record Choice(long id, String label) {

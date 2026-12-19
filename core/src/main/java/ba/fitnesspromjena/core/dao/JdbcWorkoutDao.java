@@ -1,12 +1,18 @@
 package ba.fitnesspromjena.core.dao;
 
 import ba.fitnesspromjena.core.model.Exercise;
-import ba.fitnesspromjena.core.model.WorkoutTemplate.Item;
 import ba.fitnesspromjena.core.model.WorkoutAssignment;
-
-import java.sql.*;
+import ba.fitnesspromjena.core.model.WorkoutTemplate.Item;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.Types;
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 public final class JdbcWorkoutDao {
     public boolean lockClient(Connection c, long owner, long client, LocalDateTime now) throws SQLException {

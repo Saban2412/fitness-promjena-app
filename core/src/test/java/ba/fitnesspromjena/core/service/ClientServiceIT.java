@@ -5,15 +5,26 @@ import ba.fitnesspromjena.core.dao.JdbcUserDao;
 import ba.fitnesspromjena.core.exception.DuplicateEmailException;
 import ba.fitnesspromjena.core.model.UserRole;
 import ba.fitnesspromjena.core.support.MySqlIntegrationTest;
+import java.sql.SQLException;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
-import java.sql.SQLException;
-import java.time.*;
-import java.util.concurrent.*;
-
 import static ba.fitnesspromjena.core.support.TestDataFactory.uniqueEmail;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ClientServiceIT extends MySqlIntegrationTest {
     private static final String PASSWORD = "Example password 2026!";

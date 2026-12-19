@@ -1,9 +1,18 @@
 package ba.fitnesspromjena.core.dao;
 
 import ba.fitnesspromjena.core.model.WorkoutTemplate;
-import ba.fitnesspromjena.core.model.WorkoutTemplate.*;
-import java.sql.*;
-import java.util.*;
+import ba.fitnesspromjena.core.model.WorkoutTemplate.Item;
+import ba.fitnesspromjena.core.model.WorkoutTemplate.Saved;
+import ba.fitnesspromjena.core.model.WorkoutTemplate.Series;
+import ba.fitnesspromjena.core.model.WorkoutTemplate.Summary;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.Types;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 
 public final class JdbcTemplateDao {
     public List<Summary> list(Connection c, long owner) throws SQLException {

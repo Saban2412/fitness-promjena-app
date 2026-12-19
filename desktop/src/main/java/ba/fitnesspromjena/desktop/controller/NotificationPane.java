@@ -3,17 +3,21 @@ package ba.fitnesspromjena.desktop.controller;
 import ba.fitnesspromjena.core.model.TrainerNotification;
 import ba.fitnesspromjena.core.service.AuthenticatedUser;
 import ba.fitnesspromjena.core.service.NotificationService;
-import javafx.animation.KeyFrame;
-import javafx.animation.Timeline;
-import javafx.geometry.Pos;
-import javafx.scene.control.*;
-import javafx.scene.layout.*;
-import javafx.util.Duration;
-
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.function.LongConsumer;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 
 final class NotificationPane extends VBox {
     private final AuthenticatedUser actor;

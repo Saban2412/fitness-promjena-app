@@ -1,12 +1,20 @@
 package ba.fitnesspromjena.desktop.controller;
 
 import ba.fitnesspromjena.core.model.WorkoutTemplate;
-import ba.fitnesspromjena.core.model.WorkoutTemplate.*;
-import javafx.geometry.Pos;
-import javafx.scene.control.*;
-import javafx.scene.layout.*;
+import ba.fitnesspromjena.core.model.WorkoutTemplate.Item;
+import ba.fitnesspromjena.core.model.WorkoutTemplate.Series;
 import java.util.ArrayList;
 import java.util.List;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 
 final class WorkoutEditor extends VBox {
     record Choice(long id, String name) {

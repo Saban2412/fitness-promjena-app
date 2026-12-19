@@ -1,6 +1,9 @@
 package ba.fitnesspromjena.core.service;
 
-import ba.fitnesspromjena.core.dao.*;
+import ba.fitnesspromjena.core.dao.JdbcClientDao;
+import ba.fitnesspromjena.core.dao.JdbcTemplateDao;
+import ba.fitnesspromjena.core.dao.JdbcWorkoutDao;
+import ba.fitnesspromjena.core.dao.UserDao;
 import ba.fitnesspromjena.core.model.Exercise;
 import ba.fitnesspromjena.core.model.WorkoutAssignment;
 import ba.fitnesspromjena.core.model.WorkoutAssignment.Preview;
