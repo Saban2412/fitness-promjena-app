@@ -6,11 +6,11 @@ import javafx.scene.layout.VBox;
 
 public final class TrainerController implements LoginFlow.View {
     @FXML private VBox loginPane;
-    @FXML private VBox homePane;
+    @FXML private javafx.scene.layout.StackPane shell;
+    @FXML private javafx.scene.layout.HBox authPane;
     @FXML private TextField email;
     @FXML private PasswordField password;
     @FXML private Label message;
-    @FXML private Label name;
     @FXML private Button submitButton;
     @FXML private VBox adminPane;
     @FXML private VBox fields;
@@ -55,13 +55,11 @@ public final class TrainerController implements LoginFlow.View {
     }
 
     private LoginFlow flow;
-    private Runnable catalogAction;
+    private java.util.function.Function<String, TrainerWorkspace> workspaceFactory;
+    private TrainerWorkspace workspace;
 
-    public void setCatalogAction(Runnable action) { catalogAction = action; }
-
-    @FXML private void openCatalog() { catalogAction.run(); }
-
-    public void bind(LoginFlow flow) {
+    public void bind(LoginFlow flow, java.util.function.Function<String, TrainerWorkspace> workspaceFactory) {
+        this.workspaceFactory = workspaceFactory;
         this.flow = flow;
         login("");
     }
@@ -78,9 +76,13 @@ public final class TrainerController implements LoginFlow.View {
 
     @Override public void login(String error) {
         hideAdmin();
-        name.setText("");
-        homePane.setVisible(false);
-        homePane.setManaged(false);
+        if (workspace != null) {
+            workspace.close();
+            shell.getChildren().remove(workspace);
+            workspace = null;
+        }
+        authPane.setVisible(true);
+        authPane.setManaged(true);
         loginPane.setManaged(true);
         loginPane.setVisible(true);
         password.clear();
@@ -109,9 +111,10 @@ public final class TrainerController implements LoginFlow.View {
         password.clear();
         loginPane.setVisible(false);
         loginPane.setManaged(false);
-        name.setText(displayName);
-        homePane.setManaged(true);
-        homePane.setVisible(true);
+        authPane.setVisible(false);
+        authPane.setManaged(false);
+        workspace = workspaceFactory.apply(displayName);
+        shell.getChildren().add(workspace);
     }
 
     @FXML private void saveTrainer() {

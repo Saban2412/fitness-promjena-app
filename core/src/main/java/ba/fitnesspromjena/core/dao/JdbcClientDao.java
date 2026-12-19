@@ -1,5 +1,12 @@
 package ba.fitnesspromjena.core.dao;
 
+import ba.fitnesspromjena.core.model.ClientSummary;
+import ba.fitnesspromjena.core.model.ClientProfile;
+import ba.fitnesspromjena.core.model.UserStatus;
+import java.sql.ResultSet;
+import java.util.ArrayList;
+import java.util.List;
+
 import ba.fitnesspromjena.core.exception.DuplicateEmailException;
 
 import java.sql.Connection;
@@ -8,6 +15,49 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 
 public final class JdbcClientDao {
+    public List<ClientSummary> search(Connection c, long trainerId, String term) throws SQLException {
+        try (var q = c.prepareStatement("""
+                SELECT u.id, u.first_name, u.last_name, u.status
+                FROM clients cl JOIN users u ON u.id = cl.user_id
+                WHERE cl.trainer_id = ? AND u.role = 'CLIENT'
+                  AND (LOCATE(?, CONCAT(u.first_name, ' ', u.last_name)) > 0
+                    OR LOCATE(?, CONCAT(u.last_name, ' ', u.first_name)) > 0
+                    OR LOCATE(?, u.email) > 0)
+                ORDER BY u.last_name, u.first_name, u.id
+                """)) {
+            q.setLong(1, trainerId);
+            for (int i = 2; i <= 4; i++) q.setString(i, term);
+            var clients = new ArrayList<ClientSummary>();
+            try (var rows = q.executeQuery()) {
+                while (rows.next()) clients.add(summary(rows));
+            }
+            return List.copyOf(clients);
+        }
+    }
+
+    public Optional<ClientProfile> profile(Connection c, long trainerId, long clientId) throws SQLException {
+        try (var q = c.prepareStatement("""
+                SELECT u.id, u.first_name, u.last_name, u.status, u.email,
+                       u.created_at, cl.questionnaire_completed_at
+                FROM clients cl JOIN users u ON u.id = cl.user_id
+                WHERE cl.trainer_id = ? AND cl.user_id = ? AND u.role = 'CLIENT'
+                """)) {
+            q.setLong(1, trainerId);
+            q.setLong(2, clientId);
+            try (var rows = q.executeQuery()) {
+                if (!rows.next()) return Optional.empty();
+                return Optional.of(new ClientProfile(summary(rows), rows.getString("email"),
+                        rows.getObject("created_at", LocalDateTime.class),
+                        rows.getObject("questionnaire_completed_at", LocalDateTime.class)));
+            }
+        }
+    }
+
+    private ClientSummary summary(ResultSet row) throws SQLException {
+        return new ClientSummary(row.getLong("id"), row.getString("first_name"),
+                row.getString("last_name"), UserStatus.valueOf(row.getString("status")));
+    }
+
     public record Token(long id, String hash, LocalDateTime expiresAt, LocalDateTime usedAt, int attempts) {}
 
     public boolean lockTrainer(Connection c, long trainerId) throws SQLException {
