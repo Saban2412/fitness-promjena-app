@@ -181,6 +181,42 @@ class WorkoutAssignmentServiceIT extends MySqlIntegrationTest {
         noWorkouts();
     }
 
+    @Test void sprintThreeReviewPreservesAssignmentThroughCompletion() throws SQLException {
+        var result = service.assign(owner, request(client));
+        assertEquals(ASSIGNED, result.status());
+        long id = result.workoutId();
+        var dashboard = new WorkoutOverviewService(transactionManager, users, accounts);
+        var before = dashboard.find(owner, id).orElseThrow();
+        assertEquals(WorkoutStatus.ASSIGNED, before.workout().status());
+        assertEquals(3, before.exercises().size());
+        assertTrue(dashboard.find(other, id).isEmpty());
+
+        var changed = new WorkoutTemplate("Noge B", null,
+                List.of(new Item(second, 30, List.of(new Series(6, null)))));
+        assertEquals(TemplateService.Result.SAVED, templates.save(owner, Optional.of(saved), changed).result());
+        assertEquals(changed, templates.find(owner, saved.id()).orElseThrow().data());
+        assertEquals(before, dashboard.find(owner, id).orElseThrow());
+
+        var actor = new AuthenticatedUser(client, UserRole.CLIENT);
+        var statuses = new WorkoutStatusService(transactionManager, users, accounts);
+        assertEquals(WorkoutStatusService.Outcome.APPLIED, statuses.change(actor, id, WorkoutAction.START).outcome());
+        assertEquals(WorkoutStatus.IN_PROGRESS, dashboard.find(owner, id).orElseThrow().workout().status());
+        assertEquals(WorkoutStatusService.Outcome.APPLIED, statuses.change(actor, id, WorkoutAction.COMPLETE).outcome());
+        assertEquals(WorkoutStatusService.Outcome.ALREADY_APPLIED,
+                statuses.change(actor, id, WorkoutAction.COMPLETE).outcome());
+
+        var after = dashboard.find(owner, id).orElseThrow();
+        assertEquals(WorkoutStatus.COMPLETED, after.workout().status());
+        assertEquals(before.workout().name(), after.workout().name());
+        assertEquals(before.notes(), after.notes());
+        assertEquals(before.exercises(), after.exercises());
+        var inbox = new NotificationService(transactionManager, users, accounts);
+        var messages = inbox.list(owner);
+        assertEquals(1, messages.size());
+        assertEquals(id, messages.getFirst().workoutId().longValue());
+        assertTrue(inbox.list(other).isEmpty());
+    }
+
     @Test void copySurvivesSourceChanges() throws SQLException {
         var result = service.assign(owner, request(client));
         assertEquals(ASSIGNED, result.status());
