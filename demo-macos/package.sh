@@ -25,7 +25,7 @@ if [[ "$arch" == x86_64 ]]; then
 fi
 jpackage --type app-image --input input --dest bundle --name "$name" \
   --main-jar demo.jar --main-class ba.fitnesspromjena.demo.DemoLauncher \
-  --mac-package-identifier ba.fitnesspromjena.demo --app-version 0.3.0 \
+  --mac-package-identifier ba.fitnesspromjena.demo --app-version 1.3.0 \
   "${extra[@]}" --java-options "--enable-native-access=ALL-UNNAMED" \
   --add-modules java.se,jdk.unsupported,jdk.unsupported.desktop,jdk.localedata,jdk.zipfs
 binary="bundle/$name.app/Contents/MacOS/$name"
