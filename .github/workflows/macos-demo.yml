@@ -1,0 +1,45 @@
+name: Fitness Promjena macOS Demo
+on:
+  push:
+    branches: ['demo/macos-0.3.0']
+    tags: ['demo-mac-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mac-demo:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+            jdk: aarch64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          architecture: ${{ matrix.jdk }}
+          cache: maven
+      - name: Build v0.3.0, run demo tests and verify the macOS app
+        run: bash demo-macos/package.sh "${{ github.run_id }}" "${{ matrix.arch }}"
+      - name: Save smoke test diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mac-diagnostics-${{ matrix.arch }}-${{ github.run_id }}
+          path: demo-macos/target/diagnostics/
+          if-no-files-found: warn
+          retention-days: 3
+      - name: Upload tested application archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: FitnessPromjena-Demo-${{ matrix.arch }}-${{ github.run_id }}
+          path: demo-macos/target/export/*
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0

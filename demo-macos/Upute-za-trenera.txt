@@ -1,0 +1,11 @@
+FITNESS PROMJENA  /  DEMO ZA MAC
+
+Raspakujte ZIP i otvorite Fitness Promjena Demo.app. Podaci za prijavu su već uneseni. Kliknite na Prijavi se.
+
+U sekciji Klijenti otvorite profil ili kreirajte probnog klijenta. U Vježbama dodajte svoju vježbu. U Šablonima odaberite Push A, kliknite Otvori, promijenite težinu u jednoj seriji i sačuvajte. Zatvorite aplikaciju pa provjerite je li izmjena ostala sačuvana.
+
+Koristite samo izmišljene podatke. Aplikacija radi lokalno i ne šalje podatke razvojnom timu. Aktivacijski kodovi služe samo za prikaz. Mobilna aktivacija je planirana za narednu verziju.
+
+U Dodjeli treninga izaberite aktivnog klijenta i sastavite trening ili učitajte šablon. U pregledu provjerite historiju i obavijesti. Za probu blokade koristite profil probnog klijenta. Blokada prekida trening u toku nakon potvrde.
+
+Svako novo demo izdanje otvara zasebnu početnu bazu. Izmjene iz ranijih izdanja se ne prenose. Ako macOS prikaže sigurnosno upozorenje, javite se Emiru prije nastavka.

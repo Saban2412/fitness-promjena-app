@@ -1,0 +1,64 @@
+diff --git a/core/src/main/java/ba/fitnesspromjena/core/dao/JdbcClientBlockDao.java b/core/src/main/java/ba/fitnesspromjena/core/dao/JdbcClientBlockDao.java
+index 6cf713e..d497f16 100644
+--- a/core/src/main/java/ba/fitnesspromjena/core/dao/JdbcClientBlockDao.java
++++ b/core/src/main/java/ba/fitnesspromjena/core/dao/JdbcClientBlockDao.java
+@@ -12,9 +12,9 @@ public final class JdbcClientBlockDao {
+     // Access checks use the deadline independently. A directory refresh also cleans up the V1 snapshot.
+     public void clearExpired(Connection c, long owner, LocalDateTime time) throws SQLException {
+         try (var q = c.prepareStatement("""
+-                UPDATE clients cl JOIN users u ON u.id=cl.user_id
+-                SET u.status='ACTIVE',u.blocked_until=NULL,u.block_reason=NULL
+-                WHERE cl.trainer_id=? AND u.role='CLIENT' AND u.status='BLOCKED' AND u.blocked_until<=?
++                UPDATE users
++                SET status='ACTIVE',blocked_until=NULL,block_reason=NULL
++                WHERE id IN (SELECT user_id FROM clients WHERE trainer_id=?) AND role='CLIENT' AND status='BLOCKED' AND blocked_until<=?
+                 """)) {
+             q.setLong(1, owner);
+             q.setObject(2, time);
+diff --git a/core/src/main/java/ba/fitnesspromjena/core/dao/JdbcNotificationDao.java b/core/src/main/java/ba/fitnesspromjena/core/dao/JdbcNotificationDao.java
+index 5dfd748..f0a9511 100644
+--- a/core/src/main/java/ba/fitnesspromjena/core/dao/JdbcNotificationDao.java
++++ b/core/src/main/java/ba/fitnesspromjena/core/dao/JdbcNotificationDao.java
+@@ -23,7 +23,7 @@ public final class JdbcNotificationDao {
+         try (var q = c.prepareStatement("""
+                 INSERT INTO notifications(user_id,type,title,body,related_workout_id,created_at)
+                 SELECT w.trainer_id, ?, ?, CONCAT(u.first_name,' ',u.last_name,' · Trening #',w.id),
+-                       w.id, UTC_TIMESTAMP(3)
++                       w.id, LOCALTIMESTAMP(3)
+                 FROM workouts w JOIN users u ON u.id=w.client_id
+                 WHERE w.id=? AND w.status=?
+                 """)) {
+@@ -73,7 +73,7 @@ public final class JdbcNotificationDao {
+     public void markRead(Connection c, long owner, List<Long> ids) throws SQLException {
+         if (ids.isEmpty()) return;
+         try (var q = c.prepareStatement("""
+-                UPDATE notifications SET read_at=UTC_TIMESTAMP(3)
++                UPDATE notifications SET read_at=LOCALTIMESTAMP(3)
+                 WHERE user_id=? AND id=? AND read_at IS NULL
+                 """)) {
+             for (long id : ids) {
+diff --git a/core/src/main/java/ba/fitnesspromjena/core/dao/JdbcWorkoutStatusDao.java b/core/src/main/java/ba/fitnesspromjena/core/dao/JdbcWorkoutStatusDao.java
+index 4d121c6..9dc9262 100644
+--- a/core/src/main/java/ba/fitnesspromjena/core/dao/JdbcWorkoutStatusDao.java
++++ b/core/src/main/java/ba/fitnesspromjena/core/dao/JdbcWorkoutStatusDao.java
+@@ -13,7 +13,7 @@ public final class JdbcWorkoutStatusDao {
+     public boolean lockRecipient(Connection c, long client) throws SQLException {
+         try (var q = c.prepareStatement("""
+                 SELECT t.id FROM clients cl JOIN users t ON t.id=cl.trainer_id
+-                WHERE cl.user_id=? FOR SHARE OF t
++                WHERE cl.user_id=? FOR UPDATE
+                 """)) {
+             q.setLong(1, client);
+             try (var rows = q.executeQuery()) { return rows.next(); }
+@@ -49,9 +49,9 @@ public final class JdbcWorkoutStatusDao {
+     // Called with the owned workout locked on this connection. Keep the expected status in the UPDATE.
+     public void apply(Connection c, long id, WorkoutAction action) throws SQLException {
+         String sql = switch (action) {
+-            case START -> "UPDATE workouts SET status=?, started_at=UTC_TIMESTAMP(3) WHERE id=? AND status=?";
++            case START -> "UPDATE workouts SET status=?, started_at=LOCALTIMESTAMP(3) WHERE id=? AND status=?";
+             case COMPLETE, STOP -> """
+-                    UPDATE workouts SET status=?, finished_at=GREATEST(started_at, UTC_TIMESTAMP(3))
++                    UPDATE workouts SET status=?, finished_at=GREATEST(started_at, LOCALTIMESTAMP(3))
+                     WHERE id=? AND status=?
+                     """;
+             case CANCEL -> "UPDATE workouts SET status=? WHERE id=? AND status=?";
