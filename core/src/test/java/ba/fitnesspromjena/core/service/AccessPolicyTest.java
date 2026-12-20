@@ -31,6 +31,7 @@ class AccessPolicyTest {
                                     || action == Action.MANAGE_EXERCISES
                                     || action == Action.MANAGE_TEMPLATES
                                     || action == Action.ASSIGN_WORKOUT
+                                    || action == Action.VIEW_WORKOUTS
                                     || action == Action.CANCEL_WORKOUT;
 
                     case CLIENT -> action == Action.EXECUTE_WORKOUT;

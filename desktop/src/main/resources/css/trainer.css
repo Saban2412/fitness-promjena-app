@@ -51,3 +51,23 @@
 .workspace .detail { -fx-text-fill: #46645c; -fx-font-size: 12px; }
 .workspace .text-area { -fx-border-color: #b6c6c0; -fx-border-radius: 8; -fx-background-color: white; -fx-background-radius: 8; }
 .workspace .text-area:focused { -fx-border-color: #117363; }
+
+/* Workout dashboard */
+.workout-dashboard .workout-status {
+    -fx-padding: 4 9;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 12;
+    -fx-background-color: #e6eceb;
+    -fx-text-fill: #364e49;
+}
+.workout-dashboard .status-assigned { -fx-background-color: #e0edff; -fx-text-fill: #1c4d89; }
+.workout-dashboard .status-in_progress { -fx-background-color: #fff0c4; -fx-text-fill: #754608; }
+.workout-dashboard .status-completed { -fx-background-color: #d6f4df; -fx-text-fill: #145637; }
+.workout-dashboard .status-stopped { -fx-background-color: #ffe1dd; -fx-text-fill: #912d26; }
+.workout-dashboard .status-missed { -fx-background-color: #f8e4d6; -fx-text-fill: #803c16; }
+.workout-dashboard .status-skipped { -fx-background-color: #eee8fd; -fx-text-fill: #563484; }
+.workspace .cancel-workout { -fx-background-color: #fbeae6; -fx-text-fill: #932c23; }
+.workspace .cancel-workout:hover { -fx-background-color: #ffd8d2; }
+.workout-dashboard .combo-box, .workout-dashboard .date-picker { -fx-background-color: white; -fx-background-radius: 8; }
+.workout-dashboard .combo-box .list-cell { -fx-padding: 9 10; }
