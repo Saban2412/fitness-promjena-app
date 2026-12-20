@@ -48,7 +48,7 @@ $jpackageArguments = @(
     "--main-jar", "desktop.jar",
     "--main-class", $mainClass,
     "--vendor", "Fitness Promjena",
-    "--app-version", "0.2.0"
+    "--app-version", "0.3.0"
 )
 
 & jpackage @jpackageArguments
