@@ -2,7 +2,7 @@
 
 ## Korisnici i cilj proizvoda
 
-Partneru Fitness Promjena potreban je zajednički pregled planiranih i izvršenih treninga. Glavni scenario počinje kada trener odabere klijenta i šablon. Nakon dodjele klijent preuzima svoj trening i evidentira rezultat. Trener pregledava ishod i prema rezultatima priprema naredni trening.
+Partneru Fitness Promjena potreban je zajednički pregled planiranih i izvršenih treninga. Glavni scenario počinje kada trener odabere aktivnog klijenta i sastavi trening direktno ili iz šablona. Nakon dodjele klijent preuzima svoj trening i evidentira rezultat. Trener pregledava ishod i prema rezultatima priprema naredni trening.
 
 | Uloga | Planirane radnje | Primjer pravila pristupa |
 |---|---|---|
@@ -12,22 +12,22 @@ Partneru Fitness Promjena potreban je zajednički pregled planiranih i izvršeni
 
 ## Granice modula
 
-Roditeljski Maven projekat okuplja tri Java modula. Sprint 1 postavlja strukturu. Sljedeći sprintovi uvode ponašanje opisano ispod.
+Roditeljski Maven projekat okuplja tri Java modula. U v0.3.0 desktop poziva core direktno. Isprekidane veze prikazuju plan za Sprint 4.
 
 | Dio | Odgovornost |
 |---|---|
 | `desktop` | JavaFX i FXML prikazi za trenera i administratora. Kontroleri obrađuju korisnički unos i pozivaju servise. |
 | `core` | Modeli, servisi, pravila pristupa, transakcije i DAO sloj. Čuva zajednička pravila za desktop i API. |
-| `api` | REST autentifikacija i obrada zahtjeva mobilnog klijenta. Iz provjerenog identiteta dobija korisnika za poziv servisa. |
+| `api` | Planirana REST autentifikacija i obrada zahtjeva mobilnog klijenta. Iz provjerenog identiteta dobija korisnika za poziv servisa. |
 | Mobilna simulacija | Pristupa podacima preko API-ja. Planirana u Sprintu 4. |
 | MySQL | Čuva poslovne podatke. Flyway evidentira primijenjene verzije sheme. |
 
 ```mermaid
 flowchart TD
     A["JavaFX i FXML"] --> B["Desktop kontroleri"]
-    C["Mobilna simulacija"] --> D["REST API"]
+    C["Mobilna simulacija"] -.-> D["REST API"]
     B --> E["Core servisi i pravila pristupa"]
-    D --> E
+    D -.-> E
     E --> F["DAO i JDBC"]
     F --> G[("MySQL")]
 ```
@@ -36,9 +36,9 @@ flowchart TD
 
 - **Dodjela treninga.** Kopiraju se vježbe, redoslijed, odmori i serije u zasebnu dodjelu. Ako trener kasnije promijeni šablon, prethodni trening zadržava originalni sadržaj. Sve stavke jedne dodjele treba upisati u istoj transakciji.
 - **Vlasništvo.** Složeni strani ključ u `workouts` provjerava par klijent–trener. Servis dodatno provjerava identitet prijavljenog korisnika. Pri izradi šablona servis provjerava pripadnost vježbi treneru.
-- **Statusi.** Početna shema dozvoljava ASSIGNED, IN_PROGRESS, COMPLETED, STOPPED, SKIPPED, MISSED i CANCELLED. Tim u S3-5 dokumentuje za svaku radnju ko je smije izvršiti i iz kojeg stanja.
+- **Statusi.** Početna shema dozvoljava ASSIGNED, IN_PROGRESS, COMPLETED, STOPPED, SKIPPED, MISSED i CANCELLED. Dostupni prijelazi opisani su u [FP-25](fp-25.md). V2 dodaje client_blocks i vezu stopped_by_block_id za sistemski prekid. [FP-27](fp-27.md) opisuje transakcijski upis obavijesti.
 - **Podaci o zdravlju.** Odgovori se čuvaju odvojeno od općeg upitnika. U logove, obavijesti i demonstracijske snimke ne unositi stvarne zdravstvene podatke.
-- **Početni administrator.** V1 predviđa kreiranje prvog administratora kroz aplikacijski seed. Postupak i provjeru ponovnog pokretanja razraditi u Sprintu 2.
+- **Početni administrator.** V1 predviđa kreiranje prvog administratora kroz aplikacijski seed. LocalAdminSeed je namijenjen samo lokalnoj razvojnoj bazi.
 - **Planovi ishrane.** Baza čuva putanju do PDF-a. Pri provjeri oporavka sistema posebno provjeriti i dostupnost samih datoteka.
 
 ## Pregled dijagrama
@@ -219,7 +219,7 @@ Tokom prijave onemogućeno je višestruko slanje zahtjeva.
 
 ### Životni ciklus sesije
 
-Nakon uspješne autentifikacije i provjere trenerske uloge
+Nakon uspješne autentifikacije i provjere uloge trenera ili administratora
 pokreće se SessionContext.
 
 Odjavom se brišu prethodni identitet i prikazani

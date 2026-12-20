@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [0.3.0] · Sprint 3
+
+- FP-21 i FP-22 · Katalog s arhiviranjem vježbi i šabloni s redoslijedom i parametrima serija.
+- FP-23 i FP-24 · Pretraga klijenata, profil i pozivi za aktivaciju. Direktna dodjela ili prilagodba kopije šablona za aktivnog klijenta.
+- FP-25 i FP-26 · Pravila početka, završetka, prekida i otkazivanja. Dashboard s detaljima i historijom treninga.
+- FP-27 · Obavijesti trenera o završetku i prekidu treninga uz evidenciju čitanja.
+- FP-28 · Blokada s rokom ili bez njega, odblokiranje i historija. Prije pokretanja primijeniti [Flyway V2](docs/fp-28.md).
+- FP-29 · Review, retrospektiva i integracijski test očuvanja dodjele do završetka treninga.
+- Uklonjeni su prototip početnog ekrana i nekorišteni importi.
+
 ## [0.2.0] · Sprint 2
 
 - FP-11–FP-13 · JDBC, HikariCP, transakcije, korisnički DAO i izolovani MySQL testovi.
