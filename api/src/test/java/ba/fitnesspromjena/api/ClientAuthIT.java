@@ -6,6 +6,19 @@ import ba.fitnesspromjena.core.service.ApiFixture;
 import ba.fitnesspromjena.core.service.AuthenticatedUser;
 import ba.fitnesspromjena.core.service.ClientService;
 import ba.fitnesspromjena.core.util.TransactionManager;
+import ba.fitnesspromjena.core.model.Exercise;
+import ba.fitnesspromjena.core.model.ExerciseInput;
+import ba.fitnesspromjena.core.model.WorkoutAssignment;
+import ba.fitnesspromjena.core.model.WorkoutOverview;
+import ba.fitnesspromjena.core.model.WorkoutStatus;
+import ba.fitnesspromjena.core.model.WorkoutTemplate;
+import ba.fitnesspromjena.core.service.ExerciseService;
+import ba.fitnesspromjena.core.service.NotificationService;
+import ba.fitnesspromjena.core.service.WorkoutAssignmentService;
+import ba.fitnesspromjena.core.service.WorkoutOverviewService;
+import java.math.BigDecimal;
+import java.util.Map;
+import java.util.Optional;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
@@ -175,5 +188,117 @@ class ClientAuthIT {
         assertEquals(ClientService.AccessOutcome.RELEASED, clients.unblock(trainer,id,block).outcome());
         me(pair.accessToken()).andExpect(status().isUnauthorized());
         me(login().accessToken()).andExpect(status().isOk()).andExpect(jsonPath("$.firstName").value("Test"));
+    }
+
+    private static final String WORKOUTS = "/api/v1/workouts";
+
+    private long assign(long client) throws Exception {
+        var exercises = new ExerciseService(tx, users, accounts);
+        long exercise = exercises.create(trainer, new ExerciseInput("Čučanj", "Kontrolisano", null));
+        var item = new WorkoutTemplate.Item(exercise, 75, List.of(
+                new WorkoutTemplate.Series(8, new BigDecimal("42.50")), new WorkoutTemplate.Series(12, null)));
+        var plan = new WorkoutTemplate("Noge", "Zagrijavanje", List.of(item));
+        var request = new WorkoutAssignment(client, Instant.parse("2026-12-24T10:00:00Z"), plan,
+                Optional.empty(), Map.of(exercise, new Exercise(exercise, "Čučanj", "Kontrolisano", null, false)));
+        var result = new WorkoutAssignmentService(tx, users, accounts).assign(trainer, request);
+        assertEquals(WorkoutAssignmentService.Status.ASSIGNED, result.status());
+        assertTrue(exercises.archive(trainer, exercise));
+        return result.workoutId();
+    }
+
+    private ResultActions action(String token, long workout, String command) throws Exception {
+        return mvc.perform(post(WORKOUTS + "/{id}/{command}", workout, command)
+                .header("Authorization", "Bearer " + token));
+    }
+
+    private ResultActions details(String token, long workout) throws Exception {
+        return mvc.perform(get(WORKOUTS + "/{id}", workout).header("Authorization", "Bearer " + token));
+    }
+
+    private WorkoutOverview.Details desktop(long workout) throws Exception {
+        return new WorkoutOverviewService(tx, users, accounts).find(trainer, workout).orElseThrow();
+    }
+
+    @Test void listAndDetailsReadAssignedCopyOnly() throws Exception {
+        String token = login().accessToken();
+        mvc.perform(get(WORKOUTS).header("Authorization","Bearer " + token))
+                .andExpect(status().isOk()).andExpect(content().json("[]"));
+        long mine = assign(id);
+        long other = create(UUID.randomUUID() + "@example.com");
+        assign(other);
+        mvc.perform(get(WORKOUTS).param("clientId", Long.toString(other)).header("Authorization","Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value((int) mine));
+        details(token, mine).andExpect(status().isOk()).andExpect(jsonPath("$.workout.status").value("ASSIGNED"))
+                .andExpect(jsonPath("$.description").value("Zagrijavanje"))
+                .andExpect(jsonPath("$.exercises[0].name").value("Čučanj"))
+                .andExpect(jsonPath("$.exercises[0].restSeconds").value(75))
+                .andExpect(jsonPath("$.exercises[0].sets[0].weightKg").value(42.5))
+                .andExpect(jsonPath("$.exercises[0].sets[1].reps").value(12));
+    }
+
+    @Test void completionAndRetriesMatchDesktop() throws Exception {
+        long workout = assign(id);
+        String token = login().accessToken();
+        for (String command : List.of("complete", "stop"))
+            action(token, workout, command).andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.status").value("ASSIGNED"));
+        assertNull(desktop(workout).startedAt());
+        action(token, workout, "start").andExpect(status().isOk()).andExpect(jsonPath("$.status").value("IN_PROGRESS"));
+        var started = desktop(workout);
+        assertNotNull(started.startedAt());
+        action(token, workout, "start").andExpect(jsonPath("$.outcome").value("ALREADY_APPLIED"));
+        assertEquals(started, desktop(workout));
+        action(token, workout, "complete").andExpect(status().isOk()).andExpect(jsonPath("$.status").value("COMPLETED"));
+        var done = desktop(workout);
+        assertEquals(WorkoutStatus.COMPLETED, done.workout().status());
+        assertNotNull(done.finishedAt());
+        action(token, workout, "complete").andExpect(jsonPath("$.outcome").value("ALREADY_APPLIED"));
+        action(token, workout, "stop").andExpect(status().isConflict());
+        assertEquals(done, desktop(workout));
+        var messages = new NotificationService(tx, users, accounts).list(trainer);
+        assertEquals(1, messages.size());
+        assertEquals(workout, messages.getFirst().workoutId().longValue());
+    }
+
+    @Test void stoppedWorkoutIsFinal() throws Exception {
+        long workout = assign(id);
+        String token = login().accessToken();
+        action(token, workout, "start").andExpect(status().isOk());
+        action(token, workout, "stop").andExpect(status().isOk()).andExpect(jsonPath("$.status").value("STOPPED"));
+        action(token, workout, "stop").andExpect(jsonPath("$.outcome").value("ALREADY_APPLIED"));
+        action(token, workout, "start").andExpect(status().isConflict());
+        action(token, workout, "complete").andExpect(status().isConflict());
+        details(token, workout).andExpect(jsonPath("$.workout.status").value("STOPPED"));
+        assertEquals(WorkoutStatus.STOPPED, desktop(workout).workout().status());
+        var messages = new NotificationService(tx, users, accounts).list(trainer);
+        assertEquals(1, messages.size());
+        assertEquals("WORKOUT_STOPPED", messages.getFirst().type());
+    }
+
+    @Test void foreignAndMissingWorkoutsAreIndistinguishable() throws Exception {
+        String token = login().accessToken();
+        long foreign = assign(create(UUID.randomUUID() + "@example.com"));
+        var before = desktop(foreign);
+        for (long target : List.of(foreign, Long.MAX_VALUE)) {
+            details(token, target).andExpect(status().isNotFound()).andExpect(jsonPath("$.error").value("not_found"));
+            for (String cmd : List.of("start", "stop", "complete"))
+                action(token, target, cmd).andExpect(status().isNotFound()).andExpect(jsonPath("$.error").value("not_found"));
+        }
+        assertEquals(before, desktop(foreign));
+        assertTrue(new NotificationService(tx, users, accounts).list(trainer).isEmpty());
+    }
+
+    @Test void blockedClientCannotReadOrChangeWorkouts() throws Exception {
+        String token = login().accessToken();
+        long workout = assign(id);
+        mvc.perform(get(WORKOUTS)).andExpect(status().isUnauthorized());
+        assertEquals(ClientService.AccessOutcome.BLOCKED, clients.block(trainer, id, null, "Test", true).outcome());
+        mvc.perform(get(WORKOUTS).header("Authorization", "Bearer " + token)).andExpect(status().isUnauthorized());
+        details(token, workout).andExpect(status().isUnauthorized());
+        for (String cmd : List.of("start", "stop", "complete"))
+            action(token, workout, cmd).andExpect(status().isUnauthorized());
+        assertEquals(WorkoutStatus.ASSIGNED, desktop(workout).workout().status());
+        assertTrue(new NotificationService(tx, users, accounts).list(trainer).isEmpty());
     }
 }
