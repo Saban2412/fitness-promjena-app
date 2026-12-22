@@ -3,6 +3,8 @@ package ba.fitnesspromjena.core.service;
 import ba.fitnesspromjena.core.dao.JdbcClientDao;
 import ba.fitnesspromjena.core.dao.JdbcWorkoutOverviewDao;
 import ba.fitnesspromjena.core.dao.UserDao;
+import ba.fitnesspromjena.core.dao.JdbcWorkoutStatusDao;
+import ba.fitnesspromjena.core.model.UserRole;
 import ba.fitnesspromjena.core.model.WorkoutOverview;
 import ba.fitnesspromjena.core.util.TransactionManager;
 import java.sql.Connection;
@@ -36,5 +38,21 @@ public final class WorkoutOverviewService {
 
     public Optional<WorkoutOverview.Details> find(AuthenticatedUser actor, long id) throws SQLException {
         return transactions.execute(c -> workouts.find(c, requireTrainer(c, actor), id));
+    }
+
+    private long requireClient(Connection c, AuthenticatedUser actor) throws SQLException {
+        long id = AccessPolicy.require(actor, AccessPolicy.Action.EXECUTE_WORKOUT).id();
+        if (!new JdbcWorkoutStatusDao().lockActor(c, id, UserRole.CLIENT)
+                || users.findById(c, id).filter(accounts::canSignIn).isEmpty())
+            throw new AccessPolicy.AccessDeniedException();
+        return id;
+    }
+
+    public List<WorkoutOverview> listForClient(AuthenticatedUser actor) throws SQLException {
+        return transactions.execute(c -> workouts.listForClient(c, requireClient(c, actor)));
+    }
+
+    public Optional<WorkoutOverview.Details> findForClient(AuthenticatedUser actor, long id) throws SQLException {
+        return transactions.execute(c -> workouts.findForClient(c, requireClient(c, actor), id));
     }
 }

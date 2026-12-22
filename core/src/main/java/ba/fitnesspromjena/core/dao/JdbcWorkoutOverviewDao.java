@@ -20,12 +20,26 @@ public final class JdbcWorkoutOverviewDao {
             SELECT w.id, w.client_id, u.first_name, u.last_name, w.name, w.scheduled_at, w.status
             """;
     private static final String OWNED = """
-            FROM workouts w JOIN users u ON u.id=w.client_id WHERE w.trainer_id=?
+            FROM workouts w JOIN users u ON u.id=w.client_id WHERE %s
             """;
 
+    private enum Scope {
+        TRAINER("w.trainer_id=?"), CLIENT("w.client_id=?");
+        final String condition;
+        Scope(String condition) { this.condition = condition; }
+    }
+
     public List<WorkoutOverview> list(Connection c, long trainer) throws SQLException {
-        try (var q = c.prepareStatement(COLUMNS + OWNED + " ORDER BY w.scheduled_at DESC, w.id DESC")) {
-            q.setLong(1, trainer);
+        return list(c, Scope.TRAINER, trainer);
+    }
+
+    public List<WorkoutOverview> listForClient(Connection c, long client) throws SQLException {
+        return list(c, Scope.CLIENT, client);
+    }
+
+    private List<WorkoutOverview> list(Connection c, Scope scope, long owner) throws SQLException {
+        try (var q = c.prepareStatement(COLUMNS + OWNED.formatted(scope.condition) + " ORDER BY w.scheduled_at DESC, w.id DESC")) {
+            q.setLong(1, owner);
             var rows = new ArrayList<WorkoutOverview>();
             try (var r = q.executeQuery()) {
                 while (r.next()) rows.add(summary(r));
@@ -35,14 +49,23 @@ public final class JdbcWorkoutOverviewDao {
     }
 
     public Optional<Details> find(Connection c, long trainer, long id) throws SQLException {
-        String sql = COLUMNS + ", w.started_at, w.finished_at, w.trainer_notes, w.stopped_by_block_id " + OWNED + " AND w.id=?";
+        return find(c, Scope.TRAINER, trainer, id);
+    }
+
+    public Optional<Details> findForClient(Connection c, long client, long id) throws SQLException {
+        return find(c, Scope.CLIENT, client, id);
+    }
+
+    private Optional<Details> find(Connection c, Scope scope, long owner, long id) throws SQLException {
+        String sql = COLUMNS + ", w.started_at, w.finished_at, w.trainer_notes, w.stopped_by_block_id "
+                + OWNED.formatted(scope.condition) + " AND w.id=?";
         try (var q = c.prepareStatement(sql)) {
-            q.setLong(1, trainer);
+            q.setLong(1, owner);
             q.setLong(2, id);
             try (var r = q.executeQuery()) {
                 if (!r.next()) return Optional.empty();
                 return Optional.of(new Details(summary(r), utc(r, "started_at"), utc(r, "finished_at"),
-                        r.getString("trainer_notes"), r.getObject("stopped_by_block_id") != null, movements(c, trainer, id)));
+                        r.getString("trainer_notes"), r.getObject("stopped_by_block_id") != null, movements(c, scope, owner, id)));
             }
         }
     }
@@ -59,15 +82,15 @@ public final class JdbcWorkoutOverviewDao {
     }
 
     // Read the assigned snapshot, even if its original template or exercise no longer exists.
-    private List<Movement> movements(Connection c, long trainer, long id) throws SQLException {
+    private List<Movement> movements(Connection c, Scope scope, long owner, long id) throws SQLException {
         try (var q = c.prepareStatement("""
                 SELECT e.position, e.name, e.description, e.video_url, e.rest_seconds,
                        s.set_no, s.reps, s.weight_kg
                 FROM workouts w JOIN workout_exercises e ON e.workout_id=w.id
                 LEFT JOIN workout_sets s ON s.workout_exercise_id=e.id
-                WHERE w.trainer_id=? AND w.id=? ORDER BY e.position, s.set_no
-                """)) {
-            q.setLong(1, trainer);
+                WHERE %s AND w.id=? ORDER BY e.position, s.set_no
+                """.formatted(scope.condition))) {
+            q.setLong(1, owner);
             q.setLong(2, id);
             var result = new ArrayList<Movement>();
             try (var r = q.executeQuery()) {
