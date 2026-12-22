@@ -1,0 +1,735 @@
+{
+  "info": {
+    "name": "Fitness Promjena · FP-31",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080/api/v1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Prijava A",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{fp31payload}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const email=pm.environment.get(\"emailA\"), password=pm.environment.get(\"passwordA\");",
+              "if (!email || !password) { pm.execution.setNextRequest(null); throw Error(\"Set credentials for A\"); }",
+              "pm.variables.set(\"fp31payload\",JSON.stringify({email,password}));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ok = pm.response.code === 200;",
+              "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.eql(200));",
+              "if (!ok) { pm.execution.setNextRequest(null); throw Error(\"Unexpected status. Check the test setup.\"); }",
+              "pm.variables.set(\"fp31A\",pm.response.json().accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Identitet A",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/auth/me",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{fp31A}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ok = pm.response.code === 200;",
+              "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.eql(200));",
+              "if (!ok) { pm.execution.setNextRequest(null); throw Error(\"Unexpected status. Check the test setup.\"); }",
+              "pm.variables.set(\"fp31idA\",String(pm.response.json().id));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Prijava B",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{fp31payload}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const email=pm.environment.get(\"emailB\"), password=pm.environment.get(\"passwordB\");",
+              "if (!email || !password) { pm.execution.setNextRequest(null); throw Error(\"Set credentials for B\"); }",
+              "pm.variables.set(\"fp31payload\",JSON.stringify({email,password}));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ok = pm.response.code === 200;",
+              "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.eql(200));",
+              "if (!ok) { pm.execution.setNextRequest(null); throw Error(\"Unexpected status. Check the test setup.\"); }",
+              "pm.variables.set(\"fp31B\",pm.response.json().accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Identitet B",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/auth/me",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{fp31B}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ok = pm.response.code === 200;",
+              "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.eql(200));",
+              "if (!ok) { pm.execution.setNextRequest(null); throw Error(\"Unexpected status. Check the test setup.\"); }",
+              "pm.variables.set(\"fp31idB\",String(pm.response.json().id));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bez prijave",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/workouts",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ok = pm.response.code === 401;",
+              "pm.test(\"HTTP 401\", () => pm.expect(pm.response.code).to.eql(401));",
+              "if (!ok) { pm.execution.setNextRequest(null); throw Error(\"Unexpected status. Check the test setup.\"); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pronađi dvije probne dodjele A",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/workouts",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{fp31A}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ok = pm.response.code === 200;",
+              "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.eql(200));",
+              "if (!ok) { pm.execution.setNextRequest(null); throw Error(\"Unexpected status. Check the test setup.\"); }",
+              "const rows=pm.response.json();",
+              "function unique(name) {",
+              " const matches=rows.filter(x=>x.name===name && x.status===\"ASSIGNED\");",
+              " if(matches.length!==1) { pm.execution.setNextRequest(null); throw Error(\"Need one ASSIGNED: \"+name); }",
+              " return String(matches[0].id);",
+              "}",
+              "if(pm.variables.get(\"fp31idA\")===pm.variables.get(\"fp31idB\")) { pm.execution.setNextRequest(null); throw Error(\"Use two different clients\"); }",
+              "pm.variables.set(\"fp31first\",unique(\"FP31-KRAJ\"));",
+              "pm.variables.set(\"fp31second\",unique(\"FP31-PREKID\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "B ne vidi dodjele A",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/workouts",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{fp31B}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ok = pm.response.code === 200;",
+              "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.eql(200));",
+              "if (!ok) { pm.execution.setNextRequest(null); throw Error(\"Unexpected status. Check the test setup.\"); }",
+              "const foreign = [pm.variables.get(\"fp31first\"),pm.variables.get(\"fp31second\")];",
+              "pm.test(\"Izolovana lista\",()=>pm.expect(pm.response.json().some(x=>foreign.includes(String(x.id)))).to.eql(false));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tuđi detalji",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/workouts/{{fp31first}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{fp31B}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ok = pm.response.code === 404;",
+              "pm.test(\"HTTP 404\", () => pm.expect(pm.response.code).to.eql(404));",
+              "if (!ok) { pm.execution.setNextRequest(null); throw Error(\"Unexpected status. Check the test setup.\"); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tuđi trening · start",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/workouts/{{fp31first}}/start",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{fp31B}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ok = pm.response.code === 404;",
+              "pm.test(\"HTTP 404\", () => pm.expect(pm.response.code).to.eql(404));",
+              "if (!ok) { pm.execution.setNextRequest(null); throw Error(\"Unexpected status. Check the test setup.\"); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tuđi trening · complete",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/workouts/{{fp31first}}/complete",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{fp31B}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ok = pm.response.code === 404;",
+              "pm.test(\"HTTP 404\", () => pm.expect(pm.response.code).to.eql(404));",
+              "if (!ok) { pm.execution.setNextRequest(null); throw Error(\"Unexpected status. Check the test setup.\"); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tuđi trening · stop",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/workouts/{{fp31first}}/stop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{fp31B}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ok = pm.response.code === 404;",
+              "pm.test(\"HTTP 404\", () => pm.expect(pm.response.code).to.eql(404));",
+              "if (!ok) { pm.execution.setNextRequest(null); throw Error(\"Unexpected status. Check the test setup.\"); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Detalji · ASSIGNED",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/workouts/{{fp31first}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{fp31A}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ok = pm.response.code === 200;",
+              "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.eql(200));",
+              "if (!ok) { pm.execution.setNextRequest(null); throw Error(\"Unexpected status. Check the test setup.\"); }",
+              "const d=pm.response.json();",
+              "pm.test(\"Status i vježbe\",()=>{pm.expect(d.workout.status).to.eql(\"ASSIGNED\");pm.expect(d.exercises.length).above(0);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "complete · nedozvoljen prijelaz · ASSIGNED",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/workouts/{{fp31first}}/complete",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{fp31A}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ok = pm.response.code === 409;",
+              "pm.test(\"HTTP 409\", () => pm.expect(pm.response.code).to.eql(409));",
+              "if (!ok) { pm.execution.setNextRequest(null); throw Error(\"Unexpected status. Check the test setup.\"); }",
+              "const d=pm.response.json();",
+              "pm.test(\"Status\",()=>pm.expect(d.status).to.eql(\"ASSIGNED\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "start · APPLIED · IN_PROGRESS",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/workouts/{{fp31first}}/start",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{fp31A}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ok = pm.response.code === 200;",
+              "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.eql(200));",
+              "if (!ok) { pm.execution.setNextRequest(null); throw Error(\"Unexpected status. Check the test setup.\"); }",
+              "const d=pm.response.json();",
+              "pm.test(\"Status\",()=>pm.expect(d.status).to.eql(\"IN_PROGRESS\"));",
+              "pm.test(\"Ishod\",()=>pm.expect(d.outcome).to.eql(\"APPLIED\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "start · ALREADY_APPLIED · IN_PROGRESS",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/workouts/{{fp31first}}/start",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{fp31A}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ok = pm.response.code === 200;",
+              "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.eql(200));",
+              "if (!ok) { pm.execution.setNextRequest(null); throw Error(\"Unexpected status. Check the test setup.\"); }",
+              "const d=pm.response.json();",
+              "pm.test(\"Status\",()=>pm.expect(d.status).to.eql(\"IN_PROGRESS\"));",
+              "pm.test(\"Ishod\",()=>pm.expect(d.outcome).to.eql(\"ALREADY_APPLIED\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "complete · APPLIED · COMPLETED",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/workouts/{{fp31first}}/complete",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{fp31A}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ok = pm.response.code === 200;",
+              "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.eql(200));",
+              "if (!ok) { pm.execution.setNextRequest(null); throw Error(\"Unexpected status. Check the test setup.\"); }",
+              "const d=pm.response.json();",
+              "pm.test(\"Status\",()=>pm.expect(d.status).to.eql(\"COMPLETED\"));",
+              "pm.test(\"Ishod\",()=>pm.expect(d.outcome).to.eql(\"APPLIED\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "complete · ALREADY_APPLIED · COMPLETED",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/workouts/{{fp31first}}/complete",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{fp31A}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ok = pm.response.code === 200;",
+              "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.eql(200));",
+              "if (!ok) { pm.execution.setNextRequest(null); throw Error(\"Unexpected status. Check the test setup.\"); }",
+              "const d=pm.response.json();",
+              "pm.test(\"Status\",()=>pm.expect(d.status).to.eql(\"COMPLETED\"));",
+              "pm.test(\"Ishod\",()=>pm.expect(d.outcome).to.eql(\"ALREADY_APPLIED\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Detalji · COMPLETED",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/workouts/{{fp31first}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{fp31A}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ok = pm.response.code === 200;",
+              "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.eql(200));",
+              "if (!ok) { pm.execution.setNextRequest(null); throw Error(\"Unexpected status. Check the test setup.\"); }",
+              "const d=pm.response.json();",
+              "pm.test(\"Status i vježbe\",()=>{pm.expect(d.workout.status).to.eql(\"COMPLETED\");pm.expect(d.exercises.length).above(0);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "start · APPLIED · IN_PROGRESS",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/workouts/{{fp31second}}/start",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{fp31A}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ok = pm.response.code === 200;",
+              "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.eql(200));",
+              "if (!ok) { pm.execution.setNextRequest(null); throw Error(\"Unexpected status. Check the test setup.\"); }",
+              "const d=pm.response.json();",
+              "pm.test(\"Status\",()=>pm.expect(d.status).to.eql(\"IN_PROGRESS\"));",
+              "pm.test(\"Ishod\",()=>pm.expect(d.outcome).to.eql(\"APPLIED\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "stop · APPLIED · STOPPED",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/workouts/{{fp31second}}/stop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{fp31A}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ok = pm.response.code === 200;",
+              "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.eql(200));",
+              "if (!ok) { pm.execution.setNextRequest(null); throw Error(\"Unexpected status. Check the test setup.\"); }",
+              "const d=pm.response.json();",
+              "pm.test(\"Status\",()=>pm.expect(d.status).to.eql(\"STOPPED\"));",
+              "pm.test(\"Ishod\",()=>pm.expect(d.outcome).to.eql(\"APPLIED\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "stop · ALREADY_APPLIED · STOPPED",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/workouts/{{fp31second}}/stop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{fp31A}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ok = pm.response.code === 200;",
+              "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.eql(200));",
+              "if (!ok) { pm.execution.setNextRequest(null); throw Error(\"Unexpected status. Check the test setup.\"); }",
+              "const d=pm.response.json();",
+              "pm.test(\"Status\",()=>pm.expect(d.status).to.eql(\"STOPPED\"));",
+              "pm.test(\"Ishod\",()=>pm.expect(d.outcome).to.eql(\"ALREADY_APPLIED\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "complete · nedozvoljen prijelaz · STOPPED",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/workouts/{{fp31second}}/complete",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{fp31A}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ok = pm.response.code === 409;",
+              "pm.test(\"HTTP 409\", () => pm.expect(pm.response.code).to.eql(409));",
+              "if (!ok) { pm.execution.setNextRequest(null); throw Error(\"Unexpected status. Check the test setup.\"); }",
+              "const d=pm.response.json();",
+              "pm.test(\"Status\",()=>pm.expect(d.status).to.eql(\"STOPPED\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Detalji · STOPPED",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/workouts/{{fp31second}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{fp31A}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ok = pm.response.code === 200;",
+              "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.eql(200));",
+              "if (!ok) { pm.execution.setNextRequest(null); throw Error(\"Unexpected status. Check the test setup.\"); }",
+              "const d=pm.response.json();",
+              "pm.test(\"Status i vježbe\",()=>{pm.expect(d.workout.status).to.eql(\"STOPPED\");pm.expect(d.exercises.length).above(0);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Odjava A",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/logout",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{fp31A}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ok = pm.response.code === 204;",
+              "pm.test(\"HTTP 204\", () => pm.expect(pm.response.code).to.eql(204));",
+              "if (!ok) { pm.execution.setNextRequest(null); throw Error(\"Unexpected status. Check the test setup.\"); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Odjava B",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/logout",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{fp31B}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ok = pm.response.code === 204;",
+              "pm.test(\"HTTP 204\", () => pm.expect(pm.response.code).to.eql(204));",
+              "if (!ok) { pm.execution.setNextRequest(null); throw Error(\"Unexpected status. Check the test setup.\"); }"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
