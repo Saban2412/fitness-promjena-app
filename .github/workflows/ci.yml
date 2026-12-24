@@ -46,6 +46,8 @@ jobs:
             core/target/surefire-reports/
             core/target/failsafe-reports/
             desktop/target/surefire-reports/
+            api/target/surefire-reports/
+            api/target/failsafe-reports/
           if-no-files-found: warn
           retention-days: 14
 
