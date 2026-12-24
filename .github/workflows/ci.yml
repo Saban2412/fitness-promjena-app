@@ -9,6 +9,24 @@ permissions:
   contents: read
 
 jobs:
+  mobile:
+    name: Mobile tests and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
   build-and-test:
     name: Build and Test
     runs-on: ubuntu-24.04
