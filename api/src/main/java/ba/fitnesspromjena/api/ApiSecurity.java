@@ -75,7 +75,8 @@ class ApiSecurity {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(c -> c.disable()).logout(c -> c.disable())
                 .authorizeHttpRequests(r -> r
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/refresh").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/refresh",
+                                "/api/v1/auth/activation/request", "/api/v1/auth/activation/confirm").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e.authenticationEntryPoint((req,res,ex) -> unauthorized(res)))
                 .oauth2ResourceServer(o -> o.jwt(j -> j.decoder(decoder))
