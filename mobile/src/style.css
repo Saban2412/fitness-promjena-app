@@ -708,3 +708,49 @@ input:focus-visible {
       0 0 90px #0008;
   }
 }
+
+.activateLink,
+.login .confirmed,
+.resend,
+.activationStage {
+  color: var(--lime);
+}
+.activateLink {
+  margin: 12px auto 0;
+  font-size: 14px;
+}
+.activationSteps {
+  display: flex;
+  gap: 6px;
+  margin: 32px 0 22px;
+}
+.activationSteps span {
+  flex: 1;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--line);
+}
+.activationSteps span:first-child,
+.activationSteps .filled {
+  background: var(--lime);
+}
+.activationStage {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 1.5px;
+  margin-bottom: 12px;
+}
+.activation strong {
+  color: white;
+}
+.resend {
+  margin: 0 0 -12px auto;
+  font-size: 13px;
+}
+#pin {
+  letter-spacing: 2px;
+  font-weight: 650;
+}

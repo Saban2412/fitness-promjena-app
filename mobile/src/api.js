@@ -62,6 +62,9 @@ export function createApi(send = fetch) {
   }
 
   return {
+    requestActivation: (code, email) => request('/auth/activation/request', 'POST', { code, email }),
+    confirmActivation: (code, email, pin, password) =>
+      request('/auth/activation/confirm', 'POST', { code, email, pin, password }),
     async login(email, password) {
       tokens = await request('/auth/login', 'POST', { email: email.trim(), password })
     },
