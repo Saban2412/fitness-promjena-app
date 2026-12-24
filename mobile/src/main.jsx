@@ -27,6 +27,7 @@ import './style.css'
 import { createApi } from './api'
 import { group, labels, time, day, dateText, dayKey } from './workouts'
 import { Brand, Equipment } from './Brand'
+import { Activation } from './Activation'
 import { Workout } from './Workout'
 
 const api = createApi()
@@ -39,6 +40,21 @@ const tabs = [
 
 function Login({ login, busy, message }) {
   const [visible, setVisible] = useState(false)
+  const [activating, setActivating] = useState(false)
+  const [activated, setActivated] = useState('')
+  const [submitted, setSubmitted] = useState(false)
+  if (activating)
+    return (
+      <Activation
+        api={api}
+        back={() => setActivating(false)}
+        success={(email) => {
+          setActivated(email)
+          setSubmitted(false)
+          setActivating(false)
+        }}
+      />
+    )
   return (
     <main className="login">
       <Brand />
@@ -46,11 +62,18 @@ function Login({ login, busy, message }) {
         <Equipment />
       </div>
       <h1>Dobro došli</h1>
-      <p>Prijavi se za pregled svojih treninga.</p>
+      {activated && !submitted ? (
+        <p className="confirmed" role="status">
+          Nalog je aktiviran. Prijavi se novom lozinkom.
+        </p>
+      ) : (
+        <p>Prijavi se za pregled svojih treninga.</p>
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault()
           const f = new FormData(e.currentTarget)
+          setSubmitted(true)
           login(f.get('email'), f.get('password'))
         }}
       >
@@ -59,6 +82,7 @@ function Login({ login, busy, message }) {
           <Mail />
           <input
             id="mail"
+            defaultValue={activated}
             name="email"
             type="email"
             autoComplete="username"
@@ -85,12 +109,21 @@ function Login({ login, busy, message }) {
             {visible ? <EyeOff /> : <Eye />}
           </button>
         </div>
-        {message && <div role="alert">{message}</div>}
+        {message && (!activated || submitted) && <div role="alert">{message}</div>}
         <button disabled={busy} className="primary">
           {busy ? 'Prijava…' : 'Prijavi se'} <ArrowRight size={20} />
         </button>
       </form>
-      <small>Za pristup ti je potreban aktivan nalog kod trenera.</small>
+      <button
+        className="activateLink"
+        disabled={busy}
+        onClick={() => {
+          setVisible(false)
+          setActivating(true)
+        }}
+      >
+        Aktiviraj nalog <ChevronRight size={17} />
+      </button>
     </main>
   )
 }
