@@ -79,3 +79,48 @@ test('logout clears credentials even on network failure', async () => {
   await assert.rejects(api.logout(), { status: 0 })
   await assert.rejects(api.me(), { status: 401 })
 })
+
+test('activation keeps the password out of the request step and creates no session', async () => {
+  const requests = []
+  const api = createApi(async (url, options) => {
+    requests.push({ url, options })
+    return requests.length === 1
+      ? Response.json({ status: 'sent' }, { status: 202 })
+      : new Response(null, { status: 204 })
+  })
+  const code = 'invite',
+    email = 'test@example.com',
+    pin = '123456ABCDEF',
+    password = 'example password'
+  await api.requestActivation(code, email)
+  await api.confirmActivation(code, email, pin, password)
+  assert.deepEqual(
+    requests.map((r) => r.url),
+    ['/api/v1/auth/activation/request', '/api/v1/auth/activation/confirm'],
+  )
+  assert.deepEqual(
+    requests.map((r) => JSON.parse(r.options.body)),
+    [
+      { code, email },
+      { code, email, pin, password },
+    ],
+  )
+  for (const { options } of requests) {
+    assert.equal(options.method, 'POST')
+    assert.equal(options.headers.Authorization, undefined)
+    assert.equal(options.credentials, 'omit')
+  }
+  await assert.rejects(api.me(), { status: 401 })
+})
+
+test('activation errors never trigger refresh or retry', async () => {
+  for (const status of [400, 409, 429, 503]) {
+    let calls = 0
+    const api = createApi(async () => {
+      calls++
+      return new Response(null, { status })
+    })
+    await assert.rejects(api.requestActivation('invite', 'user@example.com'), { status })
+    assert.equal(calls, 1)
+  }
+})

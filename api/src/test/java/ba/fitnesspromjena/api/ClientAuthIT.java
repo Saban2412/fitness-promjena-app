@@ -301,4 +301,106 @@ class ClientAuthIT {
         assertEquals(WorkoutStatus.ASSIGNED, desktop(workout).workout().status());
         assertTrue(new NotificationService(tx, users, accounts).list(trainer).isEmpty());
     }
+
+    @org.springframework.boot.test.context.TestConfiguration(proxyBeanMethods = false)
+    static class MailConfig {
+        @org.springframework.context.annotation.Bean
+        @org.springframework.context.annotation.Primary
+        Outbox outbox() { return new Outbox(); }
+    }
+
+    static class Outbox implements ba.fitnesspromjena.core.service.EmailActivationService.Sender {
+        String pin, recipient;
+        boolean fail;
+
+        @Override public void send(String email, String pin) {
+            if (fail) throw new IllegalStateException();
+            this.pin = pin;
+            recipient = email;
+        }
+    }
+
+    @Autowired Outbox outbox;
+
+    ResultActions requestCode(String code, String mail) throws Exception {
+        return send("activation/request", new ActivationController.Request(code, mail));
+    }
+
+    ResultActions confirm(String code, String mail, String pin, String password) throws Exception {
+        return send("activation/confirm", new ActivationController.Confirmation(code, mail, pin, password));
+    }
+
+    @Test void verifiesAddressBeforeLoginAndConsumesBothCodes() throws Exception {
+        var invite = clients.createClient(trainer, "Ena", "Test");
+        String code = invite.code(), mail = UUID.randomUUID() + "@example.com";
+        requestCode(code, " " + mail + " ").andExpect(status().isAccepted())
+                .andExpect(content().json("{\"status\":\"sent\"}")).andExpect(jsonPath("$.pin").doesNotExist());
+        assertEquals(mail, outbox.recipient);
+        String pin = outbox.pin;
+        send("login", new AuthController.Login(mail, P)).andExpect(status().isUnauthorized());
+        confirm(code, trainerEmail, pin, P).andExpect(status().isBadRequest());
+        confirm(code, mail, pin, "short").andExpect(status().isBadRequest());
+        confirm(code, mail, pin, P).andExpect(status().isNoContent());
+        tx.execute(c -> {
+            try (var q = c.prepareStatement("SELECT email_verified_at FROM users WHERE id=?")) {
+                q.setLong(1, invite.clientId());
+                try (var row = q.executeQuery()) {
+                    assertTrue(row.next());
+                    assertNotNull(row.getTimestamp(1));
+                }
+            }
+            return null;
+        });
+        me(tokens(send("login", new AuthController.Login(mail, P))).accessToken()).andExpect(status().isOk());
+        requestCode(code, mail).andExpect(status().isBadRequest());
+        confirm(code, mail, pin, P).andExpect(status().isBadRequest());
+    }
+
+    @Test void rejectsReissuedAndUnrelatedInvitations() throws Exception {
+        var first = clients.createClient(trainer, "Ena", "Test");
+        var other = clients.createClient(trainer, "Ana", "Test");
+        String mail = UUID.randomUUID() + "@example.com";
+        requestCode("invalid", mail).andExpect(status().isBadRequest());
+        requestCode(first.code(), mail).andExpect(status().isAccepted());
+        String pin = outbox.pin;
+        confirm(other.code(), mail, pin, P).andExpect(status().isBadRequest());
+        var replacement = clients.reissue(trainer, first.clientId());
+        confirm(first.code(), mail, pin, P).andExpect(status().isBadRequest());
+        confirm(replacement.code(), mail, pin, P).andExpect(status().isBadRequest());
+    }
+
+    @Test void limitsAttemptsAndReplacesExpiredChallenges() throws Exception {
+        var invite = clients.createClient(trainer, "Ena", "Test");
+        String code = invite.code(), mail = UUID.randomUUID() + "@example.com";
+        requestCode(code, mail).andExpect(status().isAccepted());
+        requestCode(code, mail).andExpect(status().isTooManyRequests());
+        String pin = outbox.pin;
+        String wrong = (pin.startsWith("0") ? "1" : "0") + pin.substring(1);
+        for (int i = 0; i < 5; i++) confirm(code, mail, wrong, P).andExpect(status().isBadRequest());
+        confirm(code, mail, pin, P).andExpect(status().isBadRequest());
+        tx.execute(c -> {
+            try (var q = c.prepareStatement("UPDATE auth_tokens SET expires_at=? WHERE user_id=? AND type='EMAIL_VERIFY'")) {
+                q.setObject(1, java.time.LocalDateTime.of(2020, 1, 1, 0, 0));
+                q.setLong(2, invite.clientId());
+                q.executeUpdate();
+            }
+            return null;
+        });
+        requestCode(code, mail).andExpect(status().isAccepted());
+        confirm(code, mail, pin, P).andExpect(status().isBadRequest());
+        confirm(code, mail, outbox.pin, P).andExpect(status().isNoContent());
+    }
+
+    @Test void mailFailureIsRetryableAndDuplicateEmailCannotBeClaimed() throws Exception {
+        var invite = clients.createClient(trainer, "Ena", "Test");
+        outbox.fail = true;
+        try {
+            requestCode(invite.code(), email).andExpect(status().isServiceUnavailable());
+        } finally {
+            outbox.fail = false;
+        }
+        requestCode(invite.code(), email).andExpect(status().isAccepted());
+        confirm(invite.code(), email, outbox.pin, P).andExpect(status().isConflict());
+        login();
+    }
 }
