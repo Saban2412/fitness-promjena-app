@@ -39,7 +39,7 @@ class AccessPolicyTest {
                                     || action == Action.VIEW_NOTIFICATIONS
                                     || action == Action.CANCEL_WORKOUT;
 
-                    case CLIENT -> action == Action.EXECUTE_WORKOUT;
+                    case CLIENT -> action == Action.EXECUTE_WORKOUT || action == Action.SUBMIT_QUESTIONNAIRE;
                 };
 
                 if (permit) {

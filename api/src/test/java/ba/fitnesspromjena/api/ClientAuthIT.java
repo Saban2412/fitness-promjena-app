@@ -403,4 +403,99 @@ class ClientAuthIT {
         confirm(invite.code(), email, outbox.pin, P).andExpect(status().isConflict());
         login();
     }
+
+    private static final String FORM = "/api/v1/questionnaire";
+
+    private java.util.HashMap<String,Object> answers() {
+        var data = new java.util.HashMap<String,Object>();
+        data.put("birthDate","2001-05-10");
+        data.put("heightCm",181);
+        data.put("weightKg",79.55);
+        data.put("goal","STRENGTH");
+        data.put("experience","BEGINNER");
+        data.put("daysPerWeek",2);
+        data.put("days",List.of("MON","FRI"));
+        data.put("minutes",45);
+        data.put("location","HOME");
+        data.put("equipment",List.of("DUMBBELLS","BENCH"));
+        for (String name : List.of("heart","chest","dizziness","joints","medication","other")) data.put(name,false);
+        data.put("joints",true);
+        data.put("limitations","Test 35");
+        data.put("consent",true);
+        return data;
+    }
+
+    private ResultActions submitForm(String token, long version, Map<String,Object> answers) throws Exception {
+        return mvc.perform(post(FORM).header("Authorization","Bearer " + token).contentType("application/json")
+                .content(mapper.writeValueAsBytes(Map.of("version",version,"answers",answers))));
+    }
+
+    @Test void questionnaireReviewPersistsAndIsBoundToOneSubmission() throws Exception {
+        var token = login().accessToken();
+        submitForm(token,0,answers()).andExpect(status().isCreated()).andExpect(jsonPath("$.answers").doesNotExist());
+        var entry = clients.questionnaire(trainer,id).orElseThrow();
+        var version = entry.status().version();
+        assertTrue(entry.answers().warning());
+        assertEquals(List.of("DUMBBELLS","BENCH"),entry.answers().equipment());
+        assertEquals("Test 35",entry.answers().limitations());
+        assertEquals(new BigDecimal("79.55"),entry.answers().weightKg());
+        assertNotNull(clients.profile(trainer,id).orElseThrow().questionnaireCompletedAt());
+        submitForm(token,0,answers()).andExpect(status().isConflict());
+        assertTrue(clients.reviewQuestionnaire(trainer,id,version));
+        assertFalse(clients.reviewQuestionnaire(trainer,id,version));
+        assertNotNull(new ClientService(tx,users,accounts).questionnaire(trainer,id).orElseThrow().status().reviewedAt());
+        mvc.perform(get(FORM).header("Authorization","Bearer "+token)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.reviewedAt").isNotEmpty()).andExpect(jsonPath("$.answers").doesNotExist());
+        var next = answers();
+        next.remove("weightKg");
+        next.put("joints",false);
+        submitForm(token,version,next).andExpect(status().isCreated());
+        assertFalse(clients.reviewQuestionnaire(trainer,id,version));
+        var latest = clients.questionnaire(trainer,id).orElseThrow();
+        assertNull(latest.status().reviewedAt());
+        assertFalse(latest.answers().warning());
+        assertNull(latest.answers().weightKg());
+        tx.execute(c -> {
+            try (var q = c.prepareStatement("SELECT COUNT(*) FROM client_questionnaires WHERE client_id=?")) {
+                q.setLong(1,id);
+                try (var r = q.executeQuery()) { assertTrue(r.next()); assertEquals(2,r.getInt(1)); }
+            }
+            return null;
+        });
+    }
+
+    @Test void questionnaireRejectsIncompleteAnswersAndMissingConsent() throws Exception {
+        var token = login().accessToken();
+        var data = answers();
+        data.remove("heart");
+        submitForm(token,0,data).andExpect(status().isBadRequest());
+        for (var change : Map.<String,Object>of("consent",false,"minutes",25,"weightKg",401,
+                "goal","OTHER","birthDate","2099-01-01","heightCm",99,"equipment",List.of("UNKNOWN")).entrySet()) {
+            data = answers();
+            data.put(change.getKey(),change.getValue());
+            submitForm(token,0,data).andExpect(status().isBadRequest());
+        }
+        assertTrue(clients.questionnaire(trainer,id).isEmpty());
+        assertNull(clients.profile(trainer,id).orElseThrow().questionnaireCompletedAt());
+    }
+
+    @Test void questionnaireIsPrivateAndBlockedClientsLoseAccess() throws Exception {
+        mvc.perform(get(FORM)).andExpect(status().isUnauthorized());
+        var token = login().accessToken();
+        submitForm(token,0,answers()).andExpect(status().isCreated());
+        long version = clients.questionnaire(trainer,id).orElseThrow().status().version();
+        var stranger = ApiFixture.trainer(tx,accounts,UUID.randomUUID()+"@example.com",P);
+        assertTrue(clients.questionnaire(stranger,id).isEmpty());
+        assertFalse(clients.reviewQuestionnaire(stranger,id,version));
+        String second = UUID.randomUUID()+"@example.com";
+        create(second);
+        var other = tokens(send("login",new AuthController.Login(second,P))).accessToken();
+        mvc.perform(get(FORM).param("clientId",String.valueOf(id)).header("Authorization","Bearer "+other))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.version").value(0));
+        submitForm(other,version,answers()).andExpect(status().isConflict());
+        assertEquals(ClientService.AccessOutcome.BLOCKED,clients.block(trainer,id,null,"Test",true).outcome());
+        mvc.perform(get(FORM).header("Authorization","Bearer "+token)).andExpect(status().isUnauthorized());
+        submitForm(token,version,answers()).andExpect(status().isUnauthorized());
+        assertEquals(version,clients.questionnaire(trainer,id).orElseThrow().status().version());
+    }
 }

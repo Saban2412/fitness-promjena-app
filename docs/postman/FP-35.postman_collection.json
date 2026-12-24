@@ -1,0 +1,208 @@
+{
+  "info": {
+    "name": "FP-35 · Upitnik",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1 · A status i verzija",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8080/api/v1/questionnaire",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessTokenA}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Bez odgovora na pitanja', () => pm.expect(pm.response.json()).not.to.have.property('answers'));",
+              "if (pm.response.code === 200) pm.collectionVariables.set('formVersionA', pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 · A bez saglasnosti",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8080/api/v1/questionnaire",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessTokenA}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": {{formVersionA}},\n  \"answers\": {\n    \"birthDate\": \"2000-01-01\",\n    \"heightCm\": 180,\n    \"weightKg\": 80,\n    \"goal\": \"STRENGTH\",\n    \"experience\": \"BEGINNER\",\n    \"daysPerWeek\": 3,\n    \"days\": [\n      \"MON\",\n      \"WED\",\n      \"FRI\"\n    ],\n    \"minutes\": 45,\n    \"location\": \"HOME\",\n    \"equipment\": [\n      \"BENCH\"\n    ],\n    \"heart\": false,\n    \"chest\": false,\n    \"dizziness\": false,\n    \"joints\": true,\n    \"medication\": false,\n    \"other\": false,\n    \"consent\": false\n  }\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+              "pm.test('Bez odgovora na pitanja', () => pm.expect(pm.response.json()).not.to.have.property('answers'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 · A predaja",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8080/api/v1/questionnaire",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessTokenA}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": {{formVersionA}},\n  \"answers\": {\n    \"birthDate\": \"2000-01-01\",\n    \"heightCm\": 180,\n    \"weightKg\": 80,\n    \"goal\": \"STRENGTH\",\n    \"experience\": \"BEGINNER\",\n    \"daysPerWeek\": 3,\n    \"days\": [\n      \"MON\",\n      \"WED\",\n      \"FRI\"\n    ],\n    \"minutes\": 45,\n    \"location\": \"HOME\",\n    \"equipment\": [\n      \"BENCH\"\n    ],\n    \"heart\": false,\n    \"chest\": false,\n    \"dizziness\": false,\n    \"joints\": true,\n    \"medication\": false,\n    \"other\": false,\n    \"consent\": true\n  }\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "pm.test('Bez odgovora na pitanja', () => pm.expect(pm.response.json()).not.to.have.property('answers'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 · A ponovljena predaja",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8080/api/v1/questionnaire",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessTokenA}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": {{formVersionA}},\n  \"answers\": {\n    \"birthDate\": \"2000-01-01\",\n    \"heightCm\": 180,\n    \"weightKg\": 80,\n    \"goal\": \"STRENGTH\",\n    \"experience\": \"BEGINNER\",\n    \"daysPerWeek\": 3,\n    \"days\": [\n      \"MON\",\n      \"WED\",\n      \"FRI\"\n    ],\n    \"minutes\": 45,\n    \"location\": \"HOME\",\n    \"equipment\": [\n      \"BENCH\"\n    ],\n    \"heart\": false,\n    \"chest\": false,\n    \"dizziness\": false,\n    \"joints\": true,\n    \"medication\": false,\n    \"other\": false,\n    \"consent\": true\n  }\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+              "pm.test('Bez odgovora na pitanja', () => pm.expect(pm.response.json()).not.to.have.property('answers'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5 · B vlastiti status",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8080/api/v1/questionnaire",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessTokenB}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Bez odgovora na pitanja', () => pm.expect(pm.response.json()).not.to.have.property('answers'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6 · A nakon pregleda",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8080/api/v1/questionnaire",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessTokenA}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Bez odgovora na pitanja', () => pm.expect(pm.response.json()).not.to.have.property('answers'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7 · A nakon blokade",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8080/api/v1/questionnaire",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessTokenA}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+              "pm.test('Bez odgovora na pitanja', () => pm.expect(pm.response.json()).not.to.have.property('answers'));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

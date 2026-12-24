@@ -150,6 +150,11 @@ final class ClientDirectory extends VBox {
         field("Nalog kreiran", DATE.format(data.createdAt()));
         field("Upitnik", data.questionnaireCompletedAt() == null ? "Nije popunjen"
                 : "Popunjen " + DATE.format(data.questionnaireCompletedAt()));
+        if (data.questionnaireCompletedAt() != null) {
+            var show = new Button("Otvori upitnik");
+            show.setOnAction(e -> questionnaire(client, ""));
+            profile.getChildren().add(show);
+        }
         if (client.status() == UserStatus.PENDING) {
             var replace = new Button("Generiši novi kod");
             replace.setOnAction(e -> confirmReplacement(client));
@@ -189,6 +194,105 @@ final class ClientDirectory extends VBox {
             if (entry.reason() != null) profile.getChildren().add(label(entry.reason(), "value"));
             if (entry.stopped() > 0) profile.getChildren().add(label("Prekinutih treninga: " + entry.stopped(), "detail"));
         }
+    }
+
+    private void questionnaire(ClientSummary client, String feedback) {
+        hint("Učitavanje upitnika…");
+        tasks.submit(() -> service.questionnaire(actor, client.id()), result -> {
+            var back = new Button("Nazad na profil");
+            back.setOnAction(e -> open(client.id()));
+            profile.getChildren().setAll(back, label(client.fullName(), "heading"));
+            if (!feedback.isEmpty()) profile.getChildren().add(label(feedback, "muted"));
+            if (result.isEmpty()) {
+                profile.getChildren().add(label("Upitnik nije dostupan.", "muted"));
+                return;
+            }
+            var entry = result.get();
+            var status = entry.status();
+            var a = entry.answers();
+            field("Posljednji upitnik", stamp(status.submittedAt()));
+            field("Status", status.reviewedAt() == null ? "Čeka pregled" : "Pregledano " + stamp(status.reviewedAt()));
+            field("Datum rođenja", DATE.format(a.birthDate()));
+            field("Visina", a.heightCm() + " cm");
+            if (a.weightKg() != null) field("Težina", a.weightKg() + " kg");
+            field("Cilj", translate(a.goal()));
+            if (a.goalOther() != null) field("Opis cilja", a.goalOther());
+            field("Iskustvo", translate(a.experience()));
+            field("Trening", a.daysPerWeek() + "× sedmično · " + (a.minutes() == 90 ? "90+" : a.minutes()) + " min");
+            field("Poželjni dani", choices(a.days()));
+            field("Mjesto", translate(a.location()));
+            field("Oprema", choices(a.equipment()));
+            if (a.equipmentOther() != null) field("Dodatna oprema", a.equipmentOther());
+            if (a.allergies() != null) field("Alergije i hrana koju izbjegava", a.allergies());
+            if (a.notes() != null) field("Napomena", a.notes());
+            profile.getChildren().addAll(new Separator(), label("Zdravstveni upitnik", "heading"));
+            if (a.warning()) profile.getChildren().add(label("Obratite pažnju na potvrdne odgovore.", "blocked-badge"));
+            field("Srčano oboljenje", yes(a.heart()));
+            field("Bol u prsima", yes(a.chest()));
+            field("Vrtoglavica ili gubitak svijesti", yes(a.dizziness()));
+            field("Problemi s kostima ili zglobovima", yes(a.joints()));
+            field("Uzimanje lijekova", yes(a.medication()));
+            field("Drugi razlog za ograničenje aktivnosti", yes(a.other()));
+            if (a.limitations() != null) field("Ograničenja", a.limitations());
+            field("Saglasnost zabilježena", stamp(entry.consentAt()));
+            if (status.reviewedAt() == null) {
+                var review = new Button("Označi kao pregledano");
+                review.setOnAction(e -> {
+                    review.setDisable(true);
+                    tasks.submit(() -> service.reviewQuestionnaire(actor, client.id(), status.version()),
+                            changed -> questionnaire(client, changed ? "Pregled je sačuvan." : "Upitnik je ažuriran. Provjerite status."),
+                            () -> {
+                                review.setDisable(false);
+                                profile.getChildren().add(label("Pregled nije potvrđen. Pokušajte ponovo.", "muted"));
+                            });
+                });
+                profile.getChildren().add(review);
+            }
+        }, () -> hint("Upitnik nije učitan. Osvježite listu."));
+    }
+
+    private static String stamp(Instant time) {
+        return DateTimeFormatter.ofPattern("dd.MM.yyyy. HH:mm").format(time.atZone(ZoneId.systemDefault()));
+    }
+
+    private static String yes(boolean value) { return value ? "Da" : "Ne"; }
+
+    private static String choices(java.util.List<String> values) {
+        return values.isEmpty() ? "Nije navedeno" : String.join(", ", values.stream().map(ClientDirectory::translate).toList());
+    }
+
+    private static String translate(String value) {
+        return switch (value) {
+            case "FAT_LOSS" -> "Smanjenje masnog tkiva";
+            case "MUSCLE_GAIN" -> "Mišićna masa";
+            case "BODY_RECOMPOSITION" -> "Rekompozicija tijela";
+            case "STRENGTH" -> "Snaga";
+            case "CONDITIONING" -> "Kondicija";
+            case "HEALTH_MOBILITY" -> "Zdravlje i mobilnost";
+            case "MAINTENANCE" -> "Održavanje";
+            case "OTHER" -> "Drugo";
+            case "BEGINNER" -> "Početni nivo";
+            case "INTERMEDIATE" -> "Srednji nivo";
+            case "ADVANCED" -> "Napredni nivo";
+            case "HOME" -> "Kod kuće";
+            case "GYM" -> "Teretana";
+            case "OUTDOOR" -> "Na otvorenom";
+            case "MIXED" -> "Kombinovano";
+            case "MON" -> "Pon";
+            case "TUE" -> "Uto";
+            case "WED" -> "Sri";
+            case "THU" -> "Čet";
+            case "FRI" -> "Pet";
+            case "SAT" -> "Sub";
+            case "SUN" -> "Ned";
+            case "DUMBBELLS" -> "Bučice";
+            case "BARBELL" -> "Šipka";
+            case "BENCH" -> "Klupa";
+            case "BANDS" -> "Trake";
+            case "MACHINES" -> "Sprave";
+            case "PULLUP" -> "Vratilo";
+            default -> value;
+        };
     }
 
     private static String local(java.time.LocalDateTime utc) {

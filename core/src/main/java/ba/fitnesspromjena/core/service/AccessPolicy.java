@@ -19,6 +19,7 @@ public final class AccessPolicy {
         VIEW_WORKOUTS,
         VIEW_NOTIFICATIONS,
         EXECUTE_WORKOUT,
+        SUBMIT_QUESTIONNAIRE,
         CANCEL_WORKOUT,
         RUN_BACKUP
     }
@@ -45,7 +46,7 @@ public final class AccessPolicy {
                     ASSIGN_WORKOUT, VIEW_WORKOUTS, VIEW_NOTIFICATIONS, CANCEL_WORKOUT ->
                     actor.role() == UserRole.TRAINER;
 
-            case EXECUTE_WORKOUT -> actor.role() == UserRole.CLIENT;
+            case EXECUTE_WORKOUT, SUBMIT_QUESTIONNAIRE -> actor.role() == UserRole.CLIENT;
 
             case CREATE_TRAINER, RUN_BACKUP ->
                     actor.role() == UserRole.ADMIN;
