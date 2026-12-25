@@ -35,11 +35,11 @@ export function createApi(send = fetch) {
     }
   }
 
-  async function call(path, method = 'GET') {
+  async function call(path, method = 'GET', data = null) {
     const original = tokens
     if (!original) throw new ApiError(401)
     try {
-      return await request(path, method, null, original.accessToken)
+      return await request(path, method, data, original.accessToken)
     } catch (error) {
       if (error.status !== 401) throw error
       if (tokens === original) {
@@ -57,7 +57,7 @@ export function createApi(send = fetch) {
         await rotating
       }
       if (!tokens) throw new ApiError(401)
-      return request(path, method, null, tokens.accessToken)
+      return request(path, method, data, tokens.accessToken)
     }
   }
 
@@ -78,6 +78,8 @@ export function createApi(send = fetch) {
     clear() {
       tokens = null
     },
+    questionnaire: () => call('/questionnaire'),
+    submitQuestionnaire: (version, answers) => call('/questionnaire', 'POST', { version, answers }),
     me: () => call('/auth/me'),
     list: () => call('/workouts'),
     details: (id) => call('/workouts/' + id),

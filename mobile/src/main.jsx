@@ -27,6 +27,7 @@ import './style.css'
 import { createApi } from './api'
 import { group, labels, time, day, dateText, dayKey } from './workouts'
 import { Brand, Equipment } from './Brand'
+import { Questionnaire } from './Questionnaire'
 import { Activation } from './Activation'
 import { Workout } from './Workout'
 
@@ -177,7 +178,7 @@ function Rows({ items, open, busy }) {
   ))
 }
 
-function Dashboard({ tab, setTab, user, rows, open, busy, refresh, logout }) {
+function Dashboard({ tab, setTab, user, rows, open, busy, refresh, logout, openForm }) {
   const { open: queue, history } = group(rows)
   const [first, ...rest] = queue
   const done = history.filter((w) => w.status === 'COMPLETED').length
@@ -274,6 +275,9 @@ function Dashboard({ tab, setTab, user, rows, open, busy, refresh, logout }) {
               {user.firstName} {user.lastName}
             </h2>
             <p>{user.email}</p>
+            <button className="primary" disabled={busy} onClick={openForm}>
+              Moj upitnik <ChevronRight size={18} />
+            </button>
             <button className="stop" disabled={busy} onClick={logout}>
               <LogOut size={18} /> Odjavi se
             </button>
@@ -306,7 +310,23 @@ function App() {
     [busy, setBusy] = useState(false)
   const [uncertain, setUncertain] = useState(false),
     lock = useRef(false)
+  const [form, setForm] = useState(null)
+  const openForm = () => run(async () => setForm(await api.questionnaire()))
+  const submitForm = (answers) =>
+    run(async () => {
+      try {
+        setForm(await api.submitQuestionnaire(form.version, answers))
+      } catch (e) {
+        if (e.status === 409) {
+          setForm(await api.questionnaire())
+          throw new Error('Upitnik je već ažuriran. Provjeri posljednju predaju.')
+        }
+        if (e.status === 400) throw new Error('Provjeri unesene podatke i saglasnost.')
+        throw e
+      }
+    })
   function reset() {
+    setForm(null)
     api.clear()
     setUser(null)
     setRows([])
@@ -386,13 +406,13 @@ function App() {
     window.scrollTo(0, 0)
   }, [tab, detail?.workout.id, user])
   useEffect(() => {
-    if (!user) return
+    if (!user || form) return
     function resume() {
       if (!document.hidden) refresh()
     }
     document.addEventListener('visibilitychange', resume)
     return () => document.removeEventListener('visibilitychange', resume)
-  }, [user, detail])
+  }, [user, detail, form])
   if (!user) return <Login {...{ login, busy }} message={error} />
   return (
     <main aria-busy={busy}>
@@ -405,10 +425,21 @@ function App() {
           </button>
         </div>
       )}
-      {detail ? (
+      {form ? (
+        <Questionnaire
+          key={form.version}
+          status={form}
+          busy={busy}
+          submit={submitForm}
+          exit={() => {
+            setError('')
+            setForm(null)
+          }}
+        />
+      ) : detail ? (
         <Workout data={detail} {...{ back, refresh, busy, change, uncertain }} />
       ) : (
-        <Dashboard {...{ tab, setTab, user, rows, open, busy, refresh, logout }} />
+        <Dashboard {...{ tab, setTab, user, rows, open, busy, refresh, logout, openForm }} />
       )}
     </main>
   )
