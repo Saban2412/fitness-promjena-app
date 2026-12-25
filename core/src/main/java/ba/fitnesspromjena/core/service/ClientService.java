@@ -1,5 +1,8 @@
 package ba.fitnesspromjena.core.service;
 
+import ba.fitnesspromjena.core.dao.JdbcQuestionnaireDao;
+import ba.fitnesspromjena.core.dao.JdbcWorkoutStatusDao;
+import ba.fitnesspromjena.core.model.Questionnaire;
 import ba.fitnesspromjena.core.model.ClientSummary;
 import ba.fitnesspromjena.core.model.ClientBlock;
 import ba.fitnesspromjena.core.model.UserStatus;
@@ -200,5 +203,50 @@ public final class ClientService {
 
     private LocalDateTime now() {
         return LocalDateTime.now(clock).truncatedTo(ChronoUnit.MILLIS);
+    }
+
+    private final JdbcQuestionnaireDao forms = new JdbcQuestionnaireDao();
+
+    private long lockClient(Connection c, AuthenticatedUser actor) throws SQLException {
+        long id = AccessPolicy.require(actor, AccessPolicy.Action.SUBMIT_QUESTIONNAIRE).id();
+        if (!new JdbcWorkoutStatusDao().lockActor(c, id, UserRole.CLIENT)
+                || users.findById(c, id).filter(accounts::canSignIn).isEmpty())
+            throw new AccessPolicy.AccessDeniedException();
+        return id;
+    }
+
+    public Questionnaire.Status questionnaireStatus(AuthenticatedUser actor) throws SQLException {
+        return transactions.execute(c -> forms.latest(c, lockClient(c, actor)));
+    }
+
+    public Optional<Questionnaire.Status> submitQuestionnaire(AuthenticatedUser actor, long expected,
+                                                             Questionnaire.Answers answers) throws SQLException {
+        return transactions.execute(c -> {
+            long client = lockClient(c, actor);
+            var current = forms.latest(c, client);
+            if (current.version() != expected) return Optional.empty();
+            var now = accounts.utcNow();
+            if (answers == null || !answers.birthDate().isBefore(now.toLocalDate())) throw new IllegalArgumentException();
+            if (current.submittedAt() != null && !now.toInstant(ZoneOffset.UTC).isAfter(current.submittedAt()))
+                now = LocalDateTime.ofInstant(current.submittedAt().plusMillis(1), ZoneOffset.UTC);
+            forms.insert(c, client, answers, now);
+            return Optional.of(forms.latest(c, client));
+        });
+    }
+
+    public Optional<Questionnaire.Entry> questionnaire(AuthenticatedUser actor, long client) throws SQLException {
+        long trainer = AccessPolicy.require(actor, AccessPolicy.Action.VIEW_CLIENTS).id();
+        return transactions.execute(c -> {
+            requireTrainer(c, trainer);
+            return forms.find(c, trainer, client);
+        });
+    }
+
+    public boolean reviewQuestionnaire(AuthenticatedUser actor, long client, long version) throws SQLException {
+        long trainer = AccessPolicy.require(actor, AccessPolicy.Action.VIEW_CLIENTS).id();
+        return transactions.execute(c -> {
+            requireTrainer(c, trainer);
+            return forms.review(c, trainer, client, version, accounts.utcNow());
+        });
     }
 }
