@@ -124,3 +124,34 @@ test('activation errors never trigger refresh or retry', async () => {
     assert.equal(calls, 1)
   }
 })
+
+test('questionnaire is scoped to the session and preserves answers on token refresh', async () => {
+  const calls = []
+  const api = createApi(async (url, options) => {
+    if (url.endsWith('/login')) return Response.json(pair)
+    if (url.endsWith('/refresh')) return Response.json({ ...pair, accessToken: 'new' })
+    assert.equal(url, '/api/v1/questionnaire')
+    assert.equal(options.cache, 'no-store')
+    if (options.method === 'GET') return Response.json({ version: 0 })
+    calls.push(JSON.parse(options.body))
+    return options.headers.Authorization === 'Bearer new' ? Response.json({ version: 7 }) : denied()
+  })
+  await assert.rejects(api.questionnaire(), { status: 401 })
+  await api.login('a', 'b')
+  const { version } = await api.questionnaire()
+  const answers = { consent: true, heart: false }
+  assert.deepEqual(await api.submitQuestionnaire(version, answers), { version: 7 })
+  assert.deepEqual(calls, [{ version, answers }, { version, answers }])
+})
+
+test('an outdated questionnaire cannot silently replace the current submission', async () => {
+  let calls = 0
+  const api = createApi(async (url) => {
+    if (url.endsWith('/login')) return Response.json(pair)
+    calls++
+    return new Response(null, { status: 409 })
+  })
+  await api.login('a', 'b')
+  await assert.rejects(api.submitQuestionnaire(1, {}), { status: 409 })
+  assert.equal(calls, 1)
+})
