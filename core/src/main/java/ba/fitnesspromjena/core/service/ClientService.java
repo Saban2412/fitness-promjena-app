@@ -1,5 +1,7 @@
 package ba.fitnesspromjena.core.service;
 
+import ba.fitnesspromjena.core.dao.JdbcMeasurementDao;
+import ba.fitnesspromjena.core.model.Measurements;
 import ba.fitnesspromjena.core.dao.JdbcQuestionnaireDao;
 import ba.fitnesspromjena.core.dao.JdbcWorkoutStatusDao;
 import ba.fitnesspromjena.core.model.Questionnaire;
@@ -247,6 +249,43 @@ public final class ClientService {
         return transactions.execute(c -> {
             requireTrainer(c, trainer);
             return forms.review(c, trainer, client, version, accounts.utcNow());
+        });
+    }
+
+    private final JdbcMeasurementDao measures = new JdbcMeasurementDao();
+
+    public Measurements.Report measurements(AuthenticatedUser actor, long client) throws SQLException {
+        return measurementReport(actor, client, null);
+    }
+
+    public Measurements.Report recordMeasurement(AuthenticatedUser actor, long client, Measurements.Input input)
+            throws SQLException {
+        if (input == null) throw new IllegalArgumentException();
+        return measurementReport(actor, client, input);
+    }
+
+    private Measurements.Report measurementReport(AuthenticatedUser actor, long client, Measurements.Input input)
+            throws SQLException {
+        return transactions.execute(c -> {
+            if (actor != null && actor.role() == UserRole.TRAINER) {
+                long owner = AccessPolicy.require(actor, AccessPolicy.Action.TRAINER_MEASUREMENTS).id();
+                requireTrainer(c, owner);
+                if (!blocks.lockOwned(c, owner, client)) throw new AccessPolicy.AccessDeniedException();
+            } else {
+                long id = AccessPolicy.require(actor, AccessPolicy.Action.CLIENT_MEASUREMENTS).id();
+                if (id != client || !new JdbcWorkoutStatusDao().lockActor(c, id, UserRole.CLIENT))
+                    throw new AccessPolicy.AccessDeniedException();
+            }
+            if (users.findById(c, client).filter(accounts::canSignIn).isEmpty()) {
+                if (actor.role() == UserRole.TRAINER) throw new IllegalStateException("Client unavailable");
+                throw new AccessPolicy.AccessDeniedException();
+            }
+            var today = accounts.utcNow().atOffset(ZoneOffset.UTC).atZoneSameInstant(JdbcMeasurementDao.ZONE).toLocalDate();
+            if (input != null) {
+                input.validate(today);
+                measures.insert(c, client, actor.id(), actor.role(), input);
+            }
+            return Measurements.report(today, measures.history(c, client));
         });
     }
 }
