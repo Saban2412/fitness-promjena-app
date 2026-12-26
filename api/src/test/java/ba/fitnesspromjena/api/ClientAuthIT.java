@@ -498,4 +498,68 @@ class ClientAuthIT {
         submitForm(token,version,answers()).andExpect(status().isUnauthorized());
         assertEquals(version,clients.questionnaire(trainer,id).orElseThrow().status().version());
     }
+
+    private static final String MEASURES = "/api/v1/measurements";
+
+    private ResultActions saveMeasures(String jwt, Object values) throws Exception {
+        return mvc.perform(post(MEASURES).header("Authorization","Bearer " + jwt)
+                .contentType("application/json").content(mapper.writeValueAsBytes(values)));
+    }
+
+    @Test void bothActorsShareDatedMeasurementsAndPartialEntries() throws Exception {
+        String jwt = login().accessToken();
+        saveMeasures(jwt,Map.of("date","2024-01-08","weightKg",78.25,"waistCm",84.3))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.history[0].source").value("CLIENT"));
+        var input = new ba.fitnesspromjena.core.model.Measurements.Input(java.time.LocalDate.of(2024,1,1),
+                new BigDecimal("80.50"),null,new BigDecimal("85.5"),null,null,null);
+        var report = clients.recordMeasurement(trainer,id,input);
+        assertEquals("TRAINER", report.history().get(1).source());
+        assertEquals(new BigDecimal("-2.25"),report.metrics().getFirst().change());
+        saveMeasures(jwt,Map.of("date","2024-01-08","waistCm",84.5))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.metrics[2].change").value(-1.0))
+                .andExpect(jsonPath("$.metrics[0].change").value(-2.25));
+        saveMeasures(jwt,Map.of("date","2024-01-10","armCm",35.1,"chestCm",97,"hipsCm",88,"thighCm",55))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.history.length()").value(4))
+                .andExpect(jsonPath("$.metrics[0].points.length()").value(2))
+                .andExpect(jsonPath("$.metrics[0].unit").value("kg"))
+                .andExpect(jsonPath("$.metrics[4].unit").value("cm"))
+                .andExpect(jsonPath("$.metrics[5].points[0].value").value(55));
+        assertNull(clients.measurements(trainer,id).metrics().get(4).change());
+    }
+
+    @Test void questionnaireWeightAndValidation() throws Exception {
+        String jwt = login().accessToken();
+        submitForm(jwt,0,answers()).andExpect(status().isCreated());
+        for (var invalid : List.of(Map.of("date","2024-01-01"),Map.of("date","2099-12-30","armCm",45),
+                Map.of("date","2024-01-01","weightKg",19),Map.of("date","2024-01-01","weightKg",80.001),
+                Map.of("date","2024-01-01","armCm",0),Map.of("date","2024-01-01","thighCm",30.05))) {
+            saveMeasures(jwt,invalid).andExpect(status().isBadRequest());
+        }
+        mvc.perform(get(MEASURES).header("Authorization","Bearer "+jwt)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.history.length()").value(1))
+                .andExpect(jsonPath("$.history[0].source").value("QUESTIONNAIRE"))
+                .andExpect(jsonPath("$.metrics[0].points[0].value").value(79.55));
+    }
+
+    @Test void measurementsRespectOwnershipAndBlock() throws Exception {
+        mvc.perform(get(MEASURES)).andExpect(status().isUnauthorized());
+        String jwt = login().accessToken();
+        var values = Map.of("date","2024-01-01","weightKg",85);
+        saveMeasures(jwt,values).andExpect(status().isCreated());
+        String mail = UUID.randomUUID()+"@example.com";
+        long second = create(mail);
+        var other = tokens(send("login",new AuthController.Login(mail,P))).accessToken();
+        mvc.perform(get(MEASURES).param("clientId",String.valueOf(id)).header("Authorization","Bearer "+other))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.history.length()").value(0));
+        var stranger = ApiFixture.trainer(tx,accounts,UUID.randomUUID()+"@example.com",P);
+        var entry = clients.measurements(trainer,id).history().getFirst().data();
+        assertThrows(SecurityException.class, () -> clients.recordMeasurement(stranger,id,entry));
+        assertThrows(SecurityException.class, () -> clients.measurements(stranger,id));
+        var b = new AuthenticatedUser(second, ba.fitnesspromjena.core.model.UserRole.CLIENT);
+        assertThrows(SecurityException.class, () -> clients.recordMeasurement(b,id,entry));
+        assertThrows(SecurityException.class, () -> clients.measurements(b,id));
+        assertEquals(ClientService.AccessOutcome.BLOCKED,clients.block(trainer,id,null,"Test",true).outcome());
+        mvc.perform(get(MEASURES).header("Authorization","Bearer "+jwt)).andExpect(status().isUnauthorized());
+        saveMeasures(jwt,values).andExpect(status().isUnauthorized());
+    }
 }

@@ -1,3 +1,4 @@
+import { parseMeasures } from '../src/measurements.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { group, video, duration } from '../src/workouts.js'
@@ -141,7 +142,10 @@ test('questionnaire is scoped to the session and preserves answers on token refr
   const { version } = await api.questionnaire()
   const answers = { consent: true, heart: false }
   assert.deepEqual(await api.submitQuestionnaire(version, answers), { version: 7 })
-  assert.deepEqual(calls, [{ version, answers }, { version, answers }])
+  assert.deepEqual(calls, [
+    { version, answers },
+    { version, answers },
+  ])
 })
 
 test('an outdated questionnaire cannot silently replace the current submission', async () => {
@@ -154,4 +158,50 @@ test('an outdated questionnaire cannot silently replace the current submission',
   await api.login('a', 'b')
   await assert.rejects(api.submitQuestionnaire(1, {}), { status: 409 })
   assert.equal(calls, 1)
+})
+
+const measures = [
+  { key: 'weightKg', unit: 'kg', label: 'Težina' },
+  { key: 'armCm', unit: 'cm', label: 'Nadlaktica' },
+]
+const today = '2026-12-30'
+test('measurements accept decimal commas and omit blank fields', () => {
+  assert.deepEqual(parseMeasures(today, today, measures, { weightKg: '82,25', armCm: '' }), {
+    date: today,
+    weightKg: 82.25,
+  })
+  assert.deepEqual(parseMeasures(today, today, measures, { armCm: '35.8' }), {
+    date: today,
+    armCm: 35.8,
+  })
+})
+test('invalid dates, empty entries and excess precision are rejected', () => {
+  for (const input of [
+    {},
+    { weightKg: '19' },
+    { weightKg: '80.123' },
+    { armCm: '33.56' },
+    { armCm: '0' },
+    { armCm: '-2' },
+    { armCm: '3e1' },
+  ])
+    assert.throws(() => parseMeasures(today, today, measures, input))
+  assert.throws(() => parseMeasures('2027-01-01', today, measures, { weightKg: '82' }))
+})
+test('measurement requests require an active session and use no client id', async () => {
+  const calls = []
+  const api = createApi(async (url, opt) => {
+    if (url.endsWith('/login')) return Response.json(pair)
+    calls.push([url, opt.method, opt.headers.Authorization, opt.body])
+    return Response.json({ history: [] })
+  })
+  await assert.rejects(api.measurements(), { status: 401 })
+  await api.login('a', 'b')
+  await api.measurements()
+  const entry = { date: today, waistCm: 85 }
+  await api.recordMeasurement(entry)
+  assert.deepEqual(calls, [
+    ['/api/v1/measurements', 'GET', 'Bearer old', undefined],
+    ['/api/v1/measurements', 'POST', 'Bearer old', JSON.stringify(entry)],
+  ])
 })
