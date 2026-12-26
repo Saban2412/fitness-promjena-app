@@ -1,0 +1,132 @@
+.progressLink {
+  width: 100%;
+  border: 1px solid #393c43;
+  min-height: 50px;
+  border-radius: 15px;
+  margin-top: 12px;
+}
+.measure header {
+  margin-bottom: 18px;
+}
+.measure h1 {
+  margin: 6px 0 18px;
+}
+.measure h2 {
+  margin: 24px 0 12px;
+}
+.measure .primary {
+  margin-top: 16px;
+}
+.mTabs,
+.mFields,
+.mValues {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+.mTabs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 14px 0;
+}
+.mTabs button {
+  font-size: 13px;
+  border-radius: 12px;
+  color: #c8cbd0;
+  background: var(--panel);
+  border: 1px solid transparent;
+}
+.mTabs [aria-pressed='true'] {
+  color: var(--lime);
+  background: #253317;
+  border-color: var(--lime);
+}
+.mCard,
+.mRow {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 17px;
+  border-radius: 19px;
+  margin-bottom: 10px;
+}
+.mCard {
+  background: radial-gradient(ellipse at top right, #263022, transparent 60%), var(--panel);
+}
+.mSpread,
+.mRow strong,
+.mFields span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mSpread {
+  justify-content: space-between;
+}
+.mCard strong {
+  font-size: 36px;
+  letter-spacing: -1px;
+}
+.mCard em {
+  font-size: 17px;
+  font-weight: 550;
+  font-style: normal;
+  color: var(--muted);
+}
+.mCard p {
+  font-size: 13px;
+  margin-top: 8px;
+}
+.mCard b,
+.mRow svg,
+.measure [role='status'],
+.mCard > svg {
+  color: var(--lime);
+}
+.mCard svg[role='img'] {
+  width: 100%;
+  display: block;
+  margin: 12px 0 5px;
+}
+.measure small {
+  font-size: 12px;
+  color: #b8bcc5;
+}
+.mValues {
+  font-size: 13px;
+  color: var(--muted);
+  gap: 10px;
+  margin-top: 15px;
+}
+.mValues b {
+  display: block;
+  color: #fff;
+  font-size: 15px;
+  margin-top: 2px;
+}
+.mFields span,
+.measure input[type='date'] {
+  width: 100%;
+  min-width: 0;
+  background: var(--panel);
+  border-radius: 14px;
+  padding: 0 12px;
+  border: 1px solid #393c43;
+  color: var(--muted);
+  margin-top: 7px;
+}
+.measure input[type='date'] {
+  display: block;
+  color: white;
+}
+.mFields input {
+  width: 0;
+}
+.mFields span:focus-within,
+.measure input[type='date']:focus-visible {
+  border-color: var(--lime);
+}
+@media (max-width: 360px) {
+  .mTabs button {
+    font-size: 11px;
+  }
+}

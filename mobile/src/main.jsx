@@ -27,6 +27,7 @@ import './style.css'
 import { createApi } from './api'
 import { group, labels, time, day, dateText, dayKey } from './workouts'
 import { Brand, Equipment } from './Brand'
+import { Progress } from './Progress'
 import { Questionnaire } from './Questionnaire'
 import { Activation } from './Activation'
 import { Workout } from './Workout'
@@ -178,7 +179,7 @@ function Rows({ items, open, busy }) {
   ))
 }
 
-function Dashboard({ tab, setTab, user, rows, open, busy, refresh, logout, openForm }) {
+function Dashboard({ tab, setTab, user, rows, open, busy, refresh, logout, openForm, openProgress }) {
   const { open: queue, history } = group(rows)
   const [first, ...rest] = queue
   const done = history.filter((w) => w.status === 'COMPLETED').length
@@ -275,7 +276,10 @@ function Dashboard({ tab, setTab, user, rows, open, busy, refresh, logout, openF
               {user.firstName} {user.lastName}
             </h2>
             <p>{user.email}</p>
-            <button className="primary" disabled={busy} onClick={openForm}>
+            <button className="primary" disabled={busy} onClick={openProgress}>
+              Moj napredak <Activity size={18} />
+            </button>
+            <button className="progressLink" disabled={busy} onClick={openForm}>
               Moj upitnik <ChevronRight size={18} />
             </button>
             <button className="stop" disabled={busy} onClick={logout}>
@@ -310,6 +314,21 @@ function App() {
     [busy, setBusy] = useState(false)
   const [uncertain, setUncertain] = useState(false),
     lock = useRef(false)
+  const [progress, setProgress] = useState(null)
+  const openProgress = () => run(async () => setProgress(await api.measurements()))
+  const saveProgress = (data) =>
+    run(async () => {
+      try {
+        setProgress(await api.recordMeasurement(data))
+      } catch (e) {
+        if (e.status === 401) throw e
+        throw new Error(
+          e.status === 400
+            ? 'Provjeri datum i mjere.'
+            : 'Unos nije potvrđen. Osvježi historiju prije ponovnog slanja.',
+        )
+      }
+    })
   const [form, setForm] = useState(null)
   const openForm = () => run(async () => setForm(await api.questionnaire()))
   const submitForm = (answers) =>
@@ -326,6 +345,7 @@ function App() {
       }
     })
   function reset() {
+    setProgress(null)
     setForm(null)
     api.clear()
     setUser(null)
@@ -406,13 +426,13 @@ function App() {
     window.scrollTo(0, 0)
   }, [tab, detail?.workout.id, user])
   useEffect(() => {
-    if (!user || form) return
+    if (!user || form || progress) return
     function resume() {
       if (!document.hidden) refresh()
     }
     document.addEventListener('visibilitychange', resume)
     return () => document.removeEventListener('visibilitychange', resume)
-  }, [user, detail, form])
+  }, [user, detail, form, progress])
   if (!user) return <Login {...{ login, busy }} message={error} />
   return (
     <main aria-busy={busy}>
@@ -425,7 +445,18 @@ function App() {
           </button>
         </div>
       )}
-      {form ? (
+      {progress ? (
+        <Progress
+          report={progress}
+          busy={busy}
+          reload={openProgress}
+          save={saveProgress}
+          exit={() => {
+            setProgress(null)
+            setError('')
+          }}
+        />
+      ) : form ? (
         <Questionnaire
           key={form.version}
           status={form}
@@ -439,7 +470,9 @@ function App() {
       ) : detail ? (
         <Workout data={detail} {...{ back, refresh, busy, change, uncertain }} />
       ) : (
-        <Dashboard {...{ tab, setTab, user, rows, open, busy, refresh, logout, openForm }} />
+        <Dashboard
+          {...{ tab, setTab, user, rows, open, busy, refresh, logout, openForm, openProgress }}
+        />
       )}
     </main>
   )
