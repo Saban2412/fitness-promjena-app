@@ -113,4 +113,20 @@ public final class JdbcWorkoutOverviewDao {
             return result;
         }
     }
+
+    public List<WorkoutOverview> forReport(Connection c, long trainer, long client,
+                                           LocalDateTime start, LocalDateTime until) throws SQLException {
+        String filter = "w.trainer_id=? AND w.client_id=? AND w.scheduled_at>=? AND w.scheduled_at<?";
+        try (var q = c.prepareStatement(COLUMNS + OWNED.formatted(filter) + " ORDER BY w.scheduled_at, w.id")) {
+            q.setLong(1, trainer);
+            q.setLong(2, client);
+            q.setObject(3, start);
+            q.setObject(4, until);
+            var rows = new ArrayList<WorkoutOverview>();
+            try (var r = q.executeQuery()) {
+                while (r.next()) rows.add(summary(r));
+            }
+            return rows;
+        }
+    }
 }
