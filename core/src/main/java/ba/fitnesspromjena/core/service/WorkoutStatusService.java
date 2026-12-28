@@ -1,5 +1,6 @@
 package ba.fitnesspromjena.core.service;
 
+import ba.fitnesspromjena.core.dao.JdbcWorkoutMailDao;
 import ba.fitnesspromjena.core.dao.JdbcWorkoutStatusDao;
 import ba.fitnesspromjena.core.dao.JdbcNotificationDao;
 import ba.fitnesspromjena.core.dao.UserDao;
@@ -56,6 +57,8 @@ public final class WorkoutStatusService {
             if (status == action.to()) return new Result(Outcome.ALREADY_APPLIED, current);
             if (!action.allows(status)) return new Result(Outcome.INVALID_TRANSITION, current);
             workouts.apply(c, workoutId, action);
+            if (action == WorkoutAction.CANCEL)
+                new JdbcWorkoutMailDao().enqueue(c, workoutId, true, accounts.utcNow());
             if (action == WorkoutAction.COMPLETE || action == WorkoutAction.STOP)
                 writer.insert(c, workoutId, action);
             return new Result(Outcome.APPLIED, Optional.of(action.to()));

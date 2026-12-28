@@ -1,5 +1,6 @@
 package ba.fitnesspromjena.core.service;
 
+import ba.fitnesspromjena.core.dao.JdbcWorkoutMailDao;
 import ba.fitnesspromjena.core.dao.JdbcClientDao;
 import ba.fitnesspromjena.core.dao.JdbcTemplateDao;
 import ba.fitnesspromjena.core.dao.JdbcWorkoutDao;
@@ -85,6 +86,7 @@ public final class WorkoutAssignmentService {
                 var exercise = catalog.get().get(item.exerciseId());
                 writer.insert(c, workout, ++position, exercise, item);
             }
+            new JdbcWorkoutMailDao().enqueue(c, workout, false, accounts.utcNow());
             return new Result(Status.ASSIGNED, workout);
         });
     }
