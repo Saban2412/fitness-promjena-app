@@ -20,6 +20,13 @@ import java.math.BigDecimal;
 import java.util.Map;
 import java.util.Optional;
 import java.time.Instant;
+import java.time.Clock;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
+import ba.fitnesspromjena.core.service.WorkoutMailService;
+import ba.fitnesspromjena.core.service.WorkoutMailService.Kind;
+import ba.fitnesspromjena.core.service.WorkoutStatusService;
+import ba.fitnesspromjena.core.model.WorkoutAction;
 import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
@@ -48,7 +55,7 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
+@SpringBootTest(properties = "fp.workout-mail.enabled=false")
 class ClientAuthIT {
     @org.junit.jupiter.api.io.TempDir static java.nio.file.Path plansDir;
     static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.0.45")
@@ -194,13 +201,108 @@ class ClientAuthIT {
 
     private static final String WORKOUTS = "/api/v1/workouts";
 
+    private boolean reminded(long workout) throws Exception {
+        return tx.execute(c -> {
+            try (var q = c.prepareStatement("SELECT reminder_sent_at FROM workouts WHERE id=?")) {
+                q.setLong(1, workout);
+                try (var rows = q.executeQuery()) {
+                    assertTrue(rows.next());
+                    return rows.getTimestamp(1) != null;
+                }
+            }
+        });
+    }
+
+    private WorkoutMailService worker(Instant now, WorkoutMailService.Sender sender) {
+        return new WorkoutMailService(tx, Clock.fixed(now, ZoneOffset.UTC), 60, sender);
+    }
+
+    @Test void reminderRetriesAfterFailureAndNeverRepeatsAfterSuccess() throws Exception {
+        var slot = Instant.now().plus(3, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MINUTES);
+        long workout = assign(id, slot);
+        var sent = new java.util.ArrayList<Kind>();
+        WorkoutMailService.Sender capture = mail -> {
+            if (mail.workout() != workout) return;
+            assertEquals(email, mail.recipient());
+            sent.add(mail.kind());
+        };
+        var early = worker(slot.minusSeconds(3660), capture);
+        early.process();
+        early.process();
+        assertEquals(List.of(Kind.ASSIGNED), sent);
+        assertFalse(reminded(workout));
+        var due = slot.minusSeconds(3600);
+        var offline = worker(due, mail -> {
+            if (mail.workout() == workout) throw new IllegalStateException("SMTP offline");
+        });
+        assertTrue(offline.process().failed() >= 1);
+        assertFalse(reminded(workout));
+        worker(due, capture).process();
+        assertTrue(reminded(workout));
+        worker(due.plusSeconds(30), capture).process();
+        assertEquals(List.of(Kind.ASSIGNED, Kind.REMINDER), sent);
+    }
+
+    @Test void concurrentDeliveryCombinesAssignmentAndReminderOnce() throws Exception {
+        var slot = Instant.now().plus(2, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MINUTES);
+        long workout = assign(id, slot);
+        var sent = new java.util.concurrent.ConcurrentLinkedQueue<Kind>();
+        var service = worker(slot.minusSeconds(1200), mail -> {
+            if (mail.workout() == workout) sent.add(mail.kind());
+        });
+        var start = new java.util.concurrent.CyclicBarrier(2);
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            java.util.concurrent.Callable<Integer> task = () -> {
+                start.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                return service.process().failed();
+            };
+            var one = pool.submit(task);
+            var two = pool.submit(task);
+            assertEquals(0, one.get() + two.get());
+        }
+        assertEquals(List.of(Kind.ASSIGNED_SOON), List.copyOf(sent));
+        assertTrue(reminded(workout));
+    }
+
+    @Test void cancellationSupersedesUnsentAssignmentAndBlockedClientGetsNoMail() throws Exception {
+        var slot = Instant.now().plus(4, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MINUTES);
+        long workout = assign(id, slot);
+        new WorkoutStatusService(tx, users, accounts).change(trainer, workout, WorkoutAction.CANCEL);
+        var sent = new java.util.ArrayList<Kind>();
+        WorkoutMailService.Sender capture = mail -> {
+            if (mail.recipient().equals(email)) sent.add(mail.kind());
+        };
+        var service = worker(slot.minusSeconds(300), capture);
+        service.process();
+        service.process();
+        assertEquals(List.of(Kind.CANCELLED), sent);
+        assertFalse(reminded(workout));
+        long other = assign(id, slot.plusSeconds(60));
+        worker(slot.plusSeconds(60), capture).process();
+        assertEquals(ClientService.AccessOutcome.BLOCKED, clients.block(trainer,id,null,"Test",true).outcome());
+        service.process();
+        assertEquals(List.of(Kind.CANCELLED), sent);
+        assertFalse(reminded(other));
+    }
+
+    @Test void reminderUsesSarajevoSummerTime() {
+        var mail = new WorkoutMailService.Mail(1, email, java.time.LocalDateTime.of(2026,7,1,10,0), Kind.REMINDER);
+        var message = ReminderScheduler.message(mail);
+        assertArrayEquals(new String[]{email}, message.getTo());
+        assertTrue(message.getText().contains("12:00"));
+    }
+
     private long assign(long client) throws Exception {
+        return assign(client, Instant.parse("2026-12-24T10:00:00Z"));
+    }
+
+    private long assign(long client, Instant scheduled) throws Exception {
         var exercises = new ExerciseService(tx, users, accounts);
         long exercise = exercises.create(trainer, new ExerciseInput("Čučanj", "Kontrolisano", null));
         var item = new WorkoutTemplate.Item(exercise, 75, List.of(
                 new WorkoutTemplate.Series(8, new BigDecimal("42.50")), new WorkoutTemplate.Series(12, null)));
         var plan = new WorkoutTemplate("Noge", "Zagrijavanje", List.of(item));
-        var request = new WorkoutAssignment(client, Instant.parse("2026-12-24T10:00:00Z"), plan,
+        var request = new WorkoutAssignment(client, scheduled, plan,
                 Optional.empty(), Map.of(exercise, new Exercise(exercise, "Čučanj", "Kontrolisano", null, false)));
         var result = new WorkoutAssignmentService(tx, users, accounts).assign(trainer, request);
         assertEquals(WorkoutAssignmentService.Status.ASSIGNED, result.status());
