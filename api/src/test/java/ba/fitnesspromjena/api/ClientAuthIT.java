@@ -50,11 +50,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 class ClientAuthIT {
+    @org.junit.jupiter.api.io.TempDir static java.nio.file.Path plansDir;
     static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.0.45")
             .withDatabaseName("fp30_test").withUsername("fitness_test").withPassword("test_password");
 
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry props) {
+        props.add("FP_NUTRITION_DIR", () -> plansDir.toString());
         MYSQL.start();
         Flyway.configure().dataSource(MYSQL.getJdbcUrl(), MYSQL.getUsername(), MYSQL.getPassword()).load().migrate();
         props.add("FP_DB_URL", MYSQL::getJdbcUrl);
@@ -596,5 +598,90 @@ class ClientAuthIT {
         assertEquals(80,report.measurements().history().getFirst().data().weightKg().intValueExact());
         assertTrue(clients.progressReport(trainer,id,date,java.time.LocalDate.of(2027,1,1))
                 .orElseThrow().workouts().stream().allMatch(w -> w.clientId()==id));
+    }
+
+    private static final String PLANS = "/api/v1/nutrition-plans/";
+
+    private java.nio.file.Path planFile() throws Exception {
+        var path = plansDir.resolve("Plan-čćž-"+UUID.randomUUID()+".pdf");
+        try (var pdf = new org.apache.pdfbox.pdmodel.PDDocument()) {
+            pdf.addPage(new org.apache.pdfbox.pdmodel.PDPage());
+            pdf.save(path.toFile());
+        }
+        return path;
+    }
+
+    private ResultActions plan(String token, String suffix) throws Exception {
+        return mvc.perform(get(PLANS+suffix).header("Authorization","Bearer "+token));
+    }
+
+    @Test void nutritionOriginalAndReplacement() throws Exception {
+        var store = new ba.fitnesspromjena.core.service.NutritionService(tx,users,accounts,plansDir);
+        String token = login().accessToken();
+        plan(token,"current").andExpect(status().isNoContent());
+        var file = planFile();
+        var bytes = java.nio.file.Files.readAllBytes(file);
+        var first = store.upload(trainer,id,file,0);
+        java.nio.file.Files.delete(file);
+        plan(token,"current").andExpect(status().isOk()).andExpect(jsonPath("$.id").value(first.id()))
+                .andExpect(jsonPath("$.name").value(first.name())).andExpect(jsonPath("$.filePath").doesNotExist());
+        plan(token,first.id()+"/pdf").andExpect(status().isOk()).andExpect(content().contentType("application/pdf"))
+                .andExpect(header().string("Cache-Control","no-store")).andExpect(content().bytes(bytes));
+        var next = planFile();
+        assertThrows(ba.fitnesspromjena.core.service.NutritionService.StalePlan.class,()->store.upload(trainer,id,next,0));
+        var second = store.upload(trainer,id,next,first.id());
+        plan(token,first.id()+"/pdf").andExpect(status().isNotFound());
+        plan(token,second.id()+"/pdf").andExpect(content().bytes(java.nio.file.Files.readAllBytes(next)));
+        assertEquals(second,store.forTrainer(trainer,id).orElseThrow());
+        var key = tx.execute(c -> new ba.fitnesspromjena.core.dao.JdbcNutritionDao().current(c,id).orElseThrow().key());
+        java.nio.file.Files.delete(plansDir.resolve(key));
+        plan(token,second.id()+"/pdf").andExpect(status().isServiceUnavailable());
+    }
+
+    @Test void invalidPlansKeepPreviousVersion() throws Exception {
+        var store = new ba.fitnesspromjena.core.service.NutritionService(tx,users,accounts,plansDir);
+        var first = store.upload(trainer,id,planFile(),0);
+        var file = planFile();
+        var wrong = java.nio.file.Files.move(file,plansDir.resolve("invalid.txt"));
+        assertThrows(IllegalArgumentException.class,()->store.upload(trainer,id,wrong,first.id()));
+        for(String body:List.of("", "hello", "%PDF-1.7 invalid")) {
+            java.nio.file.Files.writeString(file,body);
+            assertThrows(IllegalArgumentException.class,()->store.upload(trainer,id,file,first.id()));
+        }
+        java.nio.file.Files.write(file,new byte[10*1024*1024+1]);
+        assertThrows(IllegalArgumentException.class,()->store.upload(trainer,id,file,first.id()));
+        try (var pdf = new org.apache.pdfbox.pdmodel.PDDocument()) {
+            for(int i=0;i<101;i++) pdf.addPage(new org.apache.pdfbox.pdmodel.PDPage());
+            pdf.save(file.toFile());
+        }
+        assertThrows(IllegalArgumentException.class,()->store.upload(trainer,id,file,first.id()));
+        try (var pdf = new org.apache.pdfbox.pdmodel.PDDocument()) {
+            pdf.addPage(new org.apache.pdfbox.pdmodel.PDPage());
+            var access = new org.apache.pdfbox.pdmodel.encryption.AccessPermission();
+            pdf.protect(new org.apache.pdfbox.pdmodel.encryption.StandardProtectionPolicy("owner","reader",access));
+            pdf.save(file.toFile());
+        }
+        assertThrows(IllegalArgumentException.class,()->store.upload(trainer,id,file,first.id()));
+        assertEquals(first,store.forTrainer(trainer,id).orElseThrow());
+    }
+
+    @Test void nutritionRejectsOtherOwnersAndBlockedSessions() throws Exception {
+        var store = new ba.fitnesspromjena.core.service.NutritionService(tx,users,accounts,plansDir);
+        var file = planFile();
+        var first = store.upload(trainer,id,file,0);
+        String jwt = login().accessToken();
+        String mail = UUID.randomUUID()+"@example.com";
+        create(mail);
+        var other = tokens(send("login",new AuthController.Login(mail,P))).accessToken();
+        mvc.perform(get(PLANS+"current")).andExpect(status().isUnauthorized());
+        plan(other,"current").andExpect(status().isNoContent());
+        plan(other,first.id()+"/pdf").andExpect(status().isNotFound());
+        var stranger = ApiFixture.trainer(tx,accounts,UUID.randomUUID()+"@example.com",P);
+        assertThrows(SecurityException.class,()->store.upload(stranger,id,file,first.id()));
+        assertThrows(SecurityException.class,()->store.forTrainer(stranger,id));
+        assertEquals(ClientService.AccessOutcome.BLOCKED,clients.block(trainer,id,null,"Test",true).outcome());
+        plan(jwt,"current").andExpect(status().isUnauthorized());
+        plan(jwt,first.id()+"/pdf").andExpect(status().isUnauthorized());
+        assertThrows(IllegalStateException.class,()->store.upload(trainer,id,file,first.id()));
     }
 }
