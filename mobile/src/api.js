@@ -15,7 +15,7 @@ export class ApiError extends Error {
 
 export function createApi(send = fetch) {
   let tokens, rotating
-  async function request(path, method, data, access) {
+  async function request(path, method, data, access, binary = false) {
     try {
       const response = await send('/api/v1' + path, {
         method,
@@ -29,17 +29,22 @@ export function createApi(send = fetch) {
         body: data ? JSON.stringify(data) : undefined,
       })
       if (!response.ok) throw new ApiError(response.status)
+      if (binary) {
+        if (response.headers.get('content-type')?.split(';')[0] !== 'application/pdf')
+          throw new ApiError(503)
+        return response.blob()
+      }
       return response.status === 204 ? null : await response.json()
     } catch (error) {
       throw error instanceof ApiError ? error : new ApiError(0)
     }
   }
 
-  async function call(path, method = 'GET', data = null) {
+  async function call(path, method = 'GET', data = null, binary = false) {
     const original = tokens
     if (!original) throw new ApiError(401)
     try {
-      return await request(path, method, data, original.accessToken)
+      return await request(path, method, data, original.accessToken, binary)
     } catch (error) {
       if (error.status !== 401) throw error
       if (tokens === original) {
@@ -57,7 +62,7 @@ export function createApi(send = fetch) {
         await rotating
       }
       if (!tokens) throw new ApiError(401)
-      return request(path, method, data, tokens.accessToken)
+      return request(path, method, data, tokens.accessToken, binary)
     }
   }
 
@@ -78,6 +83,8 @@ export function createApi(send = fetch) {
     clear() {
       tokens = null
     },
+    nutrition: () => call('/nutrition-plans/current'),
+    nutritionPdf: (id) => call('/nutrition-plans/' + id + '/pdf', 'GET', null, true),
     measurements: () => call('/measurements'),
     recordMeasurement: (data) => call('/measurements', 'POST', data),
     questionnaire: () => call('/questionnaire'),

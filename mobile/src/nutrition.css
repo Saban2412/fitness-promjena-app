@@ -1,0 +1,75 @@
+.plan header {
+  margin-bottom: 20px;
+}
+.plan h1 {
+  margin: 6px 0 22px;
+}
+.planInfo,
+.noPlan {
+  padding: 18px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 18px;
+}
+.planInfo,
+.planTools,
+.plan a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.planInfo svg,
+.noPlan svg {
+  color: var(--lime);
+}
+.planInfo div {
+  min-width: 0;
+}
+.planInfo small {
+  margin-top: 5px;
+  font-size: 12px;
+}
+.planTools {
+  justify-content: space-between;
+  margin: 10px 0;
+  gap: 4px;
+}
+.planTools button {
+  width: 43px;
+  border-radius: 12px;
+  background: var(--panel);
+}
+.planTools button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.planTools svg {
+  width: 19px;
+}
+.planTools span {
+  margin-right: auto;
+  margin-left: auto;
+  font-weight: 650;
+}
+.planPaper {
+  max-height: 65dvh;
+  overflow: auto;
+  border-radius: 8px;
+}
+.planPaper canvas {
+  display: block;
+  width: 100%;
+}
+.plan a {
+  color: var(--lime);
+  justify-content: center;
+  text-decoration: none;
+  font-weight: 700;
+}
+.plan .primary,
+.noPlan h2 {
+  margin-top: 18px;
+}
+.noPlan p {
+  margin-top: 10px;
+}
