@@ -313,4 +313,8 @@ public final class ClientService {
                     Measurements.report(now.atOffset(ZoneOffset.UTC).atZoneSameInstant(ProgressReport.ZONE).toLocalDate(), history)));
         });
     }
+
+    public NutritionService nutrition() {
+        return new NutritionService(transactions, users, accounts, NutritionService.directory());
+    }
 }
