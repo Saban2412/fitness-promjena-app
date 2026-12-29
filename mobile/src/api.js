@@ -67,6 +67,9 @@ export function createApi(send = fetch) {
   }
 
   return {
+    requestReset: (email) => request("/auth/password-reset/request", "POST", { email }),
+    confirmReset: (email, pin, password) =>
+      request("/auth/password-reset/confirm", "POST", { email, pin, password }),
     requestActivation: (code, email) => request('/auth/activation/request', 'POST', { code, email }),
     confirmActivation: (code, email, pin, password) =>
       request('/auth/activation/confirm', 'POST', { code, email, pin, password }),
