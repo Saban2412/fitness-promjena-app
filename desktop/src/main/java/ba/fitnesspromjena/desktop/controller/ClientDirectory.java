@@ -179,7 +179,7 @@ final class ClientDirectory extends VBox {
         }
         if (client.status() == UserStatus.PENDING) {
             var replace = new Button("Generiši novi kod");
-            replace.setOnAction(e -> confirmReplacement(client));
+            replace.setOnAction(e -> confirmReplacement(client, data.email()));
             profile.getChildren().add(replace);
             return;
         }
@@ -402,6 +402,7 @@ final class ClientDirectory extends VBox {
         list.getSelectionModel().clearSelection();
         var first = new TextField();
         var last = new TextField();
+        var email = addressField(null);
         first.setPromptText("Ime klijenta");
         last.setPromptText("Prezime klijenta");
         var error = label("", "error");
@@ -417,40 +418,77 @@ final class ClientDirectory extends VBox {
                 (InvitationForm.valid(given) ? last : first).requestFocus();
                 return;
             }
-            issue(given + " " + family, () -> service.createClient(actor, given, family));
+            String mail = checkedAddress(email, error);
+            if (mail != null) issue(given + " " + family, mail, () -> service.createClient(actor, given, family, mail));
         });
         first.setOnAction(e -> last.requestFocus());
-        last.setOnAction(e -> save.fire());
+        last.setOnAction(e -> email.requestFocus());
+        email.setOnAction(e -> save.fire());
         profile.getChildren().setAll(label("Novi klijent", "heading"),
-                label("Klijent unosi e-mail i lozinku prilikom aktivacije.", "muted"),
+                label("Klijent pri aktivaciji potvrđuje ovu adresu i bira lozinku.", "muted"),
                 label("Ime", "field-title"), first, label("Prezime", "field-title"), last,
-                error, new FlowPane(8, 8, save, cancel));
+                label("E-mail klijenta", "field-title"), email, error, new FlowPane(8, 8, save, cancel));
         first.requestFocus();
     }
 
-    private void confirmReplacement(ClientSummary client) {
+    private TextField addressField(String current) {
+        var email = new TextField(current == null ? "" : current);
+        email.setPromptText("ime@primjer.ba");
+        email.setAccessibleText("E-mail klijenta");
+        return email;
+    }
+
+    private String checkedAddress(TextField email, Label error) {
+        try {
+            error.setText("");
+            return ClientService.invitationEmail(email.getText());
+        } catch (IllegalArgumentException invalid) {
+            error.setText("Unesite ispravnu e-mail adresu klijenta.");
+            email.requestFocus();
+            return null;
+        }
+    }
+
+    private void confirmReplacement(ClientSummary client, String current) {
+        var email = addressField(current);
+        var error = label("", "error");
         var confirm = new Button("Izradi novi kod");
         var cancel = new Button("Odustani");
         cancel.getStyleClass().add("secondary");
         cancel.setOnAction(e -> open(client.id()));
-        confirm.setOnAction(e -> issue(client.fullName(), () -> service.reissue(actor, client.id())));
+        confirm.setOnAction(e -> {
+            String mail = checkedAddress(email, error);
+            if (mail != null) issue(client.fullName(), mail, () -> service.reissue(actor, client.id(), mail));
+        });
+        email.setOnAction(e -> confirm.fire());
         profile.getChildren().setAll(label("Novi kod za aktivaciju", "heading"),
                 label(client.fullName() + "  ·  #" + client.id(), "client-name"),
-                label("Prethodni kod prestaje važiti čim se izda novi. Želite li nastaviti?", "muted"),
+                label("Provjerite adresu. Oba prethodna koda prestaju važiti.", "muted"),
+                label("E-mail klijenta", "field-title"), email, error,
                 new FlowPane(8, 8, confirm, cancel));
     }
 
-    private void issue(String name, PageTasks.Work<ClientInvitation> operation) {
+    private void issue(String name, String mail, PageTasks.Work<ClientInvitation> operation) {
         if (isDisabled()) return;
         setDisable(true);
         hint("Izdavanje koda…");
-        tasks.submit(operation, invitation -> {
+        tasks.submit(() -> {
+            try {
+                return operation.execute();
+            } catch (ba.fitnesspromjena.core.exception.DuplicateEmailException taken) {
+                return null;
+            }
+        }, invitation -> {
             setDisable(false);
+            if (invitation == null) {
+                hint("Adresa je zauzeta. Provjerite adresu ili pronađite postojećeg klijenta.");
+                return;
+            }
             query.clear();
             list.getItems().clear();
             list.setPlaceholder(label("Učitavanje…", "muted"));
             count.setText("");
-            showInvitation(name, invitation);
+            showInvitation(name, mail, invitation);
             add.setDisable(true);
             // A failed list refresh must never discard a successfully issued code.
             tasks.submit(() -> service.search(actor, ""), rows -> {
@@ -472,14 +510,14 @@ final class ClientDirectory extends VBox {
         });
     }
 
-    private void showInvitation(String name, ClientInvitation invitation) {
+    private void showInvitation(String name, String mail, ClientInvitation invitation) {
         var code = new TextArea(invitation.code());
         code.setAccessibleText("Aktivacijski kod");
         code.setEditable(false);
         code.setWrapText(true);
-        code.setPrefRowCount(2);
+        code.setPrefRowCount(1);
         code.setPrefColumnCount(12);
-        code.setStyle("-fx-font-family: monospace;");
+        code.setStyle("-fx-font-family: monospace; -fx-font-size: 24px; -fx-font-weight: bold;");
         var feedback = label("Kopirajte kod prije napuštanja prikaza. Pošaljite ga samo ovom klijentu.", "muted");
         var copy = new Button("Kopiraj kod");
         copy.setOnAction(e -> {
@@ -506,7 +544,7 @@ final class ClientDirectory extends VBox {
         var zone = ZoneId.systemDefault();
         profile.getChildren().setAll(label("Aktivacijski kod", "heading"),
                 label(name + "  ·  #" + invitation.clientId(), "client-name"),
-                label("Čeka aktivaciju", "badge"), code,
+                label(mail, "muted"), label("Čeka aktivaciju", "badge"), code,
                 label("Vrijedi do " + InvitationForm.deadline(invitation.expiresAt(), zone)
                         + " (" + zone.getId() + ")", "muted"),
                 feedback, new FlowPane(8, 8, copy, done));
