@@ -37,7 +37,8 @@ class AccessPolicyTest {
                                     || action == Action.ASSIGN_WORKOUT
                                     || action == Action.VIEW_WORKOUTS
                                     || action == Action.VIEW_NOTIFICATIONS
-                                    || action == Action.CANCEL_WORKOUT || action == Action.TRAINER_MEASUREMENTS;
+                                    || action == Action.CANCEL_WORKOUT || action == Action.TRAINER_MEASUREMENTS
+                                    || action == Action.EXPORT_PROGRESS;
 
                     case CLIENT -> action == Action.EXECUTE_WORKOUT || action == Action.SUBMIT_QUESTIONNAIRE || action == Action.CLIENT_MEASUREMENTS;
                 };

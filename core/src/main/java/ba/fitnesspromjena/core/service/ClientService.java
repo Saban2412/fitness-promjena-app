@@ -1,6 +1,9 @@
 package ba.fitnesspromjena.core.service;
 
 import ba.fitnesspromjena.core.dao.JdbcMeasurementDao;
+import ba.fitnesspromjena.core.dao.JdbcWorkoutOverviewDao;
+import ba.fitnesspromjena.core.model.ProgressReport;
+import java.time.LocalDate;
 import ba.fitnesspromjena.core.model.Measurements;
 import ba.fitnesspromjena.core.dao.JdbcQuestionnaireDao;
 import ba.fitnesspromjena.core.dao.JdbcWorkoutStatusDao;
@@ -286,6 +289,28 @@ public final class ClientService {
                 measures.insert(c, client, actor.id(), actor.role(), input);
             }
             return Measurements.report(today, measures.history(c, client));
+        });
+    }
+
+    public Optional<ProgressReport> progressReport(AuthenticatedUser actor, long client,
+                                                    LocalDate from, LocalDate to) throws SQLException {
+        long trainer = AccessPolicy.require(actor, AccessPolicy.Action.EXPORT_PROGRESS).id();
+        ProgressReport.validatePeriod(from, to);
+        var start = from.atStartOfDay(ProgressReport.ZONE).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
+        var until = to.plusDays(1).atStartOfDay(ProgressReport.ZONE).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
+        return transactions.execute(c -> {
+            requireTrainer(c, trainer);
+            if (!blocks.lockOwned(c, trainer, client)) return Optional.empty();
+            var now = accounts.utcNow();
+            var profile = clients.profile(c, trainer, client, now);
+            if (profile.isEmpty()) return Optional.empty();
+            var owner = users.findById(c, trainer).orElseThrow(AccessPolicy.AccessDeniedException::new);
+            var workouts = new JdbcWorkoutOverviewDao().forReport(c, trainer, client, start, until);
+            var history = measures.history(c, client).stream()
+                    .filter(e -> !e.data().date().isBefore(from) && !e.data().date().isAfter(to)).toList();
+            return Optional.of(new ProgressReport(profile.get().client().fullName(),
+                    owner.firstName() + " " + owner.lastName(), from, to, workouts,
+                    Measurements.report(now.atOffset(ZoneOffset.UTC).atZoneSameInstant(ProgressReport.ZONE).toLocalDate(), history)));
         });
     }
 }

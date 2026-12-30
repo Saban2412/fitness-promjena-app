@@ -562,4 +562,39 @@ class ClientAuthIT {
         mvc.perform(get(MEASURES).header("Authorization","Bearer "+jwt)).andExpect(status().isUnauthorized());
         saveMeasures(jwt,values).andExpect(status().isUnauthorized());
     }
+
+    @Test void reportChecksOwnershipAndLocalDateBoundaries() throws Exception {
+        long workout = assign(id);
+        long second = create(UUID.randomUUID()+"@example.com");
+        assign(second);
+        var date = java.time.LocalDate.of(2024,3,31);
+        var stranger = ApiFixture.trainer(tx,accounts,UUID.randomUUID()+"@example.com",P);
+        assertTrue(clients.progressReport(stranger,id,date,date).isEmpty());
+        var client = new AuthenticatedUser(id,ba.fitnesspromjena.core.model.UserRole.CLIENT);
+        assertThrows(SecurityException.class, () -> clients.progressReport(client,id,date,date));
+        assertThrows(IllegalArgumentException.class, () -> clients.progressReport(trainer,id,date,date.minusDays(1)));
+        assertTrue(clients.progressReport(trainer,id,date,date).orElseThrow().empty());
+        for (String time : List.of("2024-03-30T22:59:59","2024-03-30T23:00:00",
+                "2024-03-31T21:59:59","2024-03-31T22:00:00")) {
+            tx.execute(c -> {
+                try (var q = c.prepareStatement("UPDATE workouts SET scheduled_at=? WHERE id=?")) {
+                    q.setObject(1,java.time.LocalDateTime.parse(time));
+                    q.setLong(2,workout);
+                    q.executeUpdate();
+                }
+                return null;
+            });
+            int count = time.contains("T23:") || time.contains("T21:") ? 1 : 0;
+            assertEquals(count,clients.progressReport(trainer,id,date,date).orElseThrow().workouts().size());
+        }
+        for(int n=-1;n<=1;n++){
+            clients.recordMeasurement(trainer,id,new ba.fitnesspromjena.core.model.Measurements.Input(
+                    date.plusDays(n),BigDecimal.valueOf(80+n),null,null,null,null,null));
+        }
+        var report = clients.progressReport(trainer,id,date,date).orElseThrow();
+        assertEquals(1,report.measurements().history().size());
+        assertEquals(80,report.measurements().history().getFirst().data().weightKg().intValueExact());
+        assertTrue(clients.progressReport(trainer,id,date,java.time.LocalDate.of(2027,1,1))
+                .orElseThrow().workouts().stream().allMatch(w -> w.clientId()==id));
+    }
 }
