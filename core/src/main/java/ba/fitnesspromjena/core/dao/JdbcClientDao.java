@@ -94,6 +94,18 @@ public final class JdbcClientDao {
         }
     }
 
+    public void bindAddress(Connection c, long id, String email) throws SQLException {
+        try (var q = c.prepareStatement("UPDATE users SET email=? WHERE id=? AND role='CLIENT' AND status='PENDING'")) {
+            q.setString(1, email);
+            q.setLong(2, id);
+            requireOne(q.executeUpdate());
+        } catch (SQLException failure) {
+            if (failure.getErrorCode() == 1062 || "23505".equals(failure.getSQLState()))
+                throw new DuplicateEmailException(failure);
+            throw failure;
+        }
+    }
+
     public void issue(Connection c, long id, String hash, LocalDateTime expires) throws SQLException {
         try (var q = c.prepareStatement("""
                 INSERT INTO auth_tokens(user_id, type, token_hash, expires_at)

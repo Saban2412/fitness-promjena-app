@@ -125,7 +125,56 @@ public final class ClientService {
         });
     }
 
-    public ClientInvitation createClient(AuthenticatedUser actor, String firstName, String lastName)
+    public static String invitationEmail(String value) {
+        return EmailActivationService.address(value);
+    }
+
+    public ClientInvitation createClient(AuthenticatedUser actor, String firstName, String lastName, String email)
+            throws SQLException {
+        var trainer = AccessPolicy.require(actor, AccessPolicy.Action.CREATE_CLIENT);
+        var client = accounts.preparePendingClient(firstName, lastName);
+        String mail = invitationEmail(email);
+        return transactions.execute(c -> {
+            requireTrainer(c, trainer.id());
+            long id = accounts.insertAccount(c, client);
+            clients.insert(c, id, trainer.id());
+            clients.bindAddress(c, id, mail);
+            return issuePin(c, id, mail, InvitationPin.generate());
+        });
+    }
+
+    public ClientInvitation reissue(AuthenticatedUser actor, long id, String email) throws SQLException {
+        var trainer = AccessPolicy.require(actor, AccessPolicy.Action.CREATE_CLIENT);
+        String mail = invitationEmail(email);
+        return transactions.execute(c -> {
+            requireTrainer(c, trainer.id());
+            clients.lockPending(c, id).filter(owner -> owner == trainer.id())
+                    .orElseThrow(AccessPolicy.AccessDeniedException::new);
+            var previous = clients.lockLatest(c, id).orElse(null);
+            String old = users.findById(c, id).orElseThrow().email();
+            if (!mail.equals(old)) clients.bindAddress(c, id, mail);
+            var time = now();
+            clients.expirePrevious(c, id, time);
+            var emails = new ba.fitnesspromjena.core.dao.JdbcEmailVerificationDao();
+            var last = emails.latest(c, id).orElse(null);
+            if (last != null) emails.close(c, id, last.hash(), time);
+            String pin;
+            do {
+                pin = InvitationPin.generate();
+            } while (previous != null && old != null &&
+                    InvitationPin.matches("invite:" + id + ":" + old, pin, previous.hash()));
+            return issuePin(c, id, mail, pin);
+        });
+    }
+
+    private ClientInvitation issuePin(Connection c, long id, String mail, String pin) throws SQLException {
+        var expiry = now().plus(LIFETIME);
+        clients.issue(c, id, InvitationPin.encode("invite:" + id + ":" + mail, pin), expiry);
+        return new ClientInvitation(id, pin, expiry);
+    }
+
+    // Compatibility with package-local development seeds and pre-FP-50 test fixtures only.
+    ClientInvitation createClient(AuthenticatedUser actor, String firstName, String lastName)
             throws SQLException {
         var trainer = AccessPolicy.require(actor, AccessPolicy.Action.CREATE_CLIENT);
         var client = accounts.preparePendingClient(firstName, lastName);
@@ -137,7 +186,7 @@ public final class ClientService {
         });
     }
 
-    public ClientInvitation reissue(AuthenticatedUser actor, long clientId) throws SQLException {
+    ClientInvitation reissue(AuthenticatedUser actor, long clientId) throws SQLException {
         var trainer = AccessPolicy.require(actor, AccessPolicy.Action.CREATE_CLIENT);
         return transactions.execute(c -> {
             requireTrainer(c, trainer.id());
@@ -151,7 +200,7 @@ public final class ClientService {
     }
 
     // A rejected code returns false. Validation and duplicate e-mail errors remain distinct.
-    public boolean activate(String code, String email, String password) throws SQLException {
+    boolean activate(String code, String email, String password) throws SQLException {
         long id = ActivationCodes.clientId(code);
         if (id == 0) return false;
 
