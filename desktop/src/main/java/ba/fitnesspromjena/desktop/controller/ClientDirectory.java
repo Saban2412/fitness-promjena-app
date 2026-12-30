@@ -150,6 +150,15 @@ final class ClientDirectory extends VBox {
         field("Nalog kreiran", DATE.format(data.createdAt()));
         field("Upitnik", data.questionnaireCompletedAt() == null ? "Nije popunjen"
                 : "Popunjen " + DATE.format(data.questionnaireCompletedAt()));
+        if (client.status() == UserStatus.ACTIVE) {
+            var progress = new Button("Mjerenja i napredak");
+            progress.setOnAction(e -> {
+                var pane = new MeasurementPane(service, actor, client, tasks, () -> open(client.id()));
+                profile.getChildren().setAll(pane);
+                pane.load();
+            });
+            profile.getChildren().add(progress);
+        }
         if (data.questionnaireCompletedAt() != null) {
             var show = new Button("Otvori upitnik");
             show.setOnAction(e -> questionnaire(client, ""));

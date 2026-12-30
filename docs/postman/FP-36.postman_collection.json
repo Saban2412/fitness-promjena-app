@@ -1,0 +1,235 @@
+{
+  "info": {
+    "name": "FP-36 · Mjerenja i napredak",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1 · B prije testa",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8080/api/v1/measurements",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessTokenB}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('sizeB',pm.response.json().history.length);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 · A pregled",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8080/api/v1/measurements",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessTokenA}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 · A prazno mjerenje",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8080/api/v1/measurements",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessTokenA}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"date\": \"2025-01-01\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 · A prvi datum",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8080/api/v1/measurements",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessTokenA}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"date\": \"2025-01-01\",\n  \"weightKg\": 80.5,\n  \"waistCm\": 85.5\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5 · A drugi datum",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8080/api/v1/measurements",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessTokenA}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"date\": \"2025-01-08\",\n  \"weightKg\": 78.25,\n  \"waistCm\": 84.3\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "pm.test('Razlika za dva probna datuma',()=>{\nconst p=pm.response.json().metrics.find(m=>m.key==='weightKg').points;\nconst at=d=>p.find(pt=>pt.date===d).value;\npm.expect(at('2025-01-08')-at('2025-01-01')).to.eql(-2.25);\n});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6 · B ostaje nepromijenjen",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8080/api/v1/measurements",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessTokenB}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Vlasništvo',()=>pm.expect(pm.response.json().history.length).to.eql(Number(pm.collectionVariables.get('sizeB'))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7 · Blokirani A pregled",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8080/api/v1/measurements",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessTokenA}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8 · Blokirani A unos",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8080/api/v1/measurements",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessTokenA}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"date\": \"2025-01-15\",\n  \"weightKg\": 79\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

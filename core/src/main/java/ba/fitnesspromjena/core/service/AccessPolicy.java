@@ -20,6 +20,8 @@ public final class AccessPolicy {
         VIEW_NOTIFICATIONS,
         EXECUTE_WORKOUT,
         SUBMIT_QUESTIONNAIRE,
+        CLIENT_MEASUREMENTS,
+        TRAINER_MEASUREMENTS,
         CANCEL_WORKOUT,
         RUN_BACKUP
     }
@@ -42,11 +44,11 @@ public final class AccessPolicy {
 
         boolean allowed = switch (action) {
 
-            case VIEW_TRAINER_HOME, CREATE_CLIENT, VIEW_CLIENTS, MANAGE_CLIENT_ACCESS, MANAGE_EXERCISES, MANAGE_TEMPLATES,
+            case TRAINER_MEASUREMENTS, VIEW_TRAINER_HOME, CREATE_CLIENT, VIEW_CLIENTS, MANAGE_CLIENT_ACCESS, MANAGE_EXERCISES, MANAGE_TEMPLATES,
                     ASSIGN_WORKOUT, VIEW_WORKOUTS, VIEW_NOTIFICATIONS, CANCEL_WORKOUT ->
                     actor.role() == UserRole.TRAINER;
 
-            case EXECUTE_WORKOUT, SUBMIT_QUESTIONNAIRE -> actor.role() == UserRole.CLIENT;
+            case CLIENT_MEASUREMENTS, EXECUTE_WORKOUT, SUBMIT_QUESTIONNAIRE -> actor.role() == UserRole.CLIENT;
 
             case CREATE_TRAINER, RUN_BACKUP ->
                     actor.role() == UserRole.ADMIN;

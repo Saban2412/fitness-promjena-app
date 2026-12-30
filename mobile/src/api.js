@@ -78,6 +78,8 @@ export function createApi(send = fetch) {
     clear() {
       tokens = null
     },
+    measurements: () => call('/measurements'),
+    recordMeasurement: (data) => call('/measurements', 'POST', data),
     questionnaire: () => call('/questionnaire'),
     submitQuestionnaire: (version, answers) => call('/questionnaire', 'POST', { version, answers }),
     me: () => call('/auth/me'),
