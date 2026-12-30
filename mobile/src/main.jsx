@@ -27,6 +27,7 @@ import './style.css'
 import { createApi } from './api'
 import { group, labels, time, day, dateText, dayKey } from './workouts'
 import { Brand, Equipment } from './Brand'
+import { Nutrition } from './Nutrition'
 import { Progress } from './Progress'
 import { Questionnaire } from './Questionnaire'
 import { Activation } from './Activation'
@@ -179,7 +180,19 @@ function Rows({ items, open, busy }) {
   ))
 }
 
-function Dashboard({ tab, setTab, user, rows, open, busy, refresh, logout, openForm, openProgress }) {
+function Dashboard({
+  tab,
+  setTab,
+  user,
+  rows,
+  open,
+  busy,
+  refresh,
+  logout,
+  openForm,
+  openProgress,
+  openNutrition,
+}) {
   const { open: queue, history } = group(rows)
   const [first, ...rest] = queue
   const done = history.filter((w) => w.status === 'COMPLETED').length
@@ -279,6 +292,9 @@ function Dashboard({ tab, setTab, user, rows, open, busy, refresh, logout, openF
             <button className="primary" disabled={busy} onClick={openProgress}>
               Moj napredak <Activity size={18} />
             </button>
+            <button className="progressLink" disabled={busy} onClick={openNutrition}>
+              Plan ishrane <ChevronRight size={18} />
+            </button>
             <button className="progressLink" disabled={busy} onClick={openForm}>
               Moj upitnik <ChevronRight size={18} />
             </button>
@@ -314,6 +330,26 @@ function App() {
     [busy, setBusy] = useState(false)
   const [uncertain, setUncertain] = useState(false),
     lock = useRef(false)
+  const [nutrition, setNutrition] = useState(null)
+  const openNutrition = () =>
+    run(async () => {
+      const plan = await api.nutrition()
+      setNutrition({ plan })
+    })
+  const openPdf = () =>
+    run(async () => {
+      try {
+        const blob = await api.nutritionPdf(nutrition.plan.id)
+        setNutrition({ ...nutrition, blob })
+      } catch (e) {
+        if (e.status === 404) {
+          setNutrition({ plan: await api.nutrition() })
+          throw new Error('Plan se promijenio. Provjeri posljednju verziju.')
+        }
+        if (e.status === 401) throw e
+        throw new Error('PDF nije dostupan. Pokušaj ponovo ili se obrati treneru.')
+      }
+    })
   const [progress, setProgress] = useState(null)
   const openProgress = () => run(async () => setProgress(await api.measurements()))
   const saveProgress = (data) =>
@@ -345,6 +381,7 @@ function App() {
       }
     })
   function reset() {
+    setNutrition(null)
     setProgress(null)
     setForm(null)
     api.clear()
@@ -426,13 +463,13 @@ function App() {
     window.scrollTo(0, 0)
   }, [tab, detail?.workout.id, user])
   useEffect(() => {
-    if (!user || form || progress) return
+    if (!user || form || progress || nutrition) return
     function resume() {
       if (!document.hidden) refresh()
     }
     document.addEventListener('visibilitychange', resume)
     return () => document.removeEventListener('visibilitychange', resume)
-  }, [user, detail, form, progress])
+  }, [user, detail, form, progress, nutrition])
   if (!user) return <Login {...{ login, busy }} message={error} />
   return (
     <main aria-busy={busy}>
@@ -445,7 +482,18 @@ function App() {
           </button>
         </div>
       )}
-      {progress ? (
+      {nutrition ? (
+        <Nutrition
+          {...nutrition}
+          busy={busy}
+          open={openPdf}
+          refresh={openNutrition}
+          exit={() => {
+            setError('')
+            setNutrition(null)
+          }}
+        />
+      ) : progress ? (
         <Progress
           report={progress}
           busy={busy}
@@ -471,7 +519,19 @@ function App() {
         <Workout data={detail} {...{ back, refresh, busy, change, uncertain }} />
       ) : (
         <Dashboard
-          {...{ tab, setTab, user, rows, open, busy, refresh, logout, openForm, openProgress }}
+          {...{
+            tab,
+            setTab,
+            user,
+            rows,
+            open,
+            busy,
+            refresh,
+            logout,
+            openForm,
+            openProgress,
+            openNutrition,
+          }}
         />
       )}
     </main>

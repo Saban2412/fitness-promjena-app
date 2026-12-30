@@ -164,6 +164,13 @@ final class ClientDirectory extends VBox {
                 pane.load();
             });
             profile.getChildren().add(progress);
+            var nutrition = new Button("Plan ishrane");
+            nutrition.setOnAction(e -> {
+                var pane = new NutritionPane(service.nutrition(), actor, client, tasks, () -> open(client.id()));
+                profile.getChildren().setAll(pane);
+                pane.load();
+            });
+            profile.getChildren().add(nutrition);
         }
         if (data.questionnaireCompletedAt() != null) {
             var show = new Button("Otvori upitnik");

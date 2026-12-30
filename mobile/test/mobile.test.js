@@ -205,3 +205,33 @@ test('measurement requests require an active session and use no client id', asyn
     ['/api/v1/measurements', 'POST', 'Bearer old', JSON.stringify(entry)],
   ])
 })
+
+test('nutrition PDF keeps its bytes and authorization after a token refresh', async () => {
+  const bytes = new Uint8Array([37, 80, 68, 70, 45, 255])
+  const api = createApi(async (url, options) => {
+    if (url.endsWith('/login')) return Response.json(pair)
+    if (url.endsWith('/refresh')) return Response.json({ ...pair, accessToken: 'new' })
+    if (url.endsWith('/current')) return new Response(null, { status: 204 })
+    assert.equal(url, '/api/v1/nutrition-plans/45/pdf')
+    assert.equal(options.cache, 'no-store')
+    if (options.headers.Authorization !== 'Bearer new') return denied()
+    return new Response(bytes, { headers: { 'Content-Type': 'application/pdf' } })
+  })
+  await assert.rejects(api.nutrition(), { status: 401 })
+  await api.login('a', 'b')
+  assert.equal(await api.nutrition(), null)
+  const file = await api.nutritionPdf(45)
+  assert.deepEqual(new Uint8Array(await file.arrayBuffer()), bytes)
+})
+test('nutrition PDF rejects missing files and unexpected content', async () => {
+  const api = createApi(async (url) =>
+    url.endsWith('/login')
+      ? Response.json(pair)
+      : url.endsWith('1/pdf')
+        ? new Response(null, { status: 404 })
+        : Response.json({}),
+  )
+  await api.login('a', 'b')
+  await assert.rejects(api.nutritionPdf(1), { status: 404 })
+  await assert.rejects(api.nutritionPdf(2), { status: 503 })
+})

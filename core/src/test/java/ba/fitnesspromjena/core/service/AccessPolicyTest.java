@@ -38,9 +38,10 @@ class AccessPolicyTest {
                                     || action == Action.VIEW_WORKOUTS
                                     || action == Action.VIEW_NOTIFICATIONS
                                     || action == Action.CANCEL_WORKOUT || action == Action.TRAINER_MEASUREMENTS
-                                    || action == Action.EXPORT_PROGRESS;
+                                    || action == Action.EXPORT_PROGRESS || action == Action.ASSIGN_NUTRITION;
 
-                    case CLIENT -> action == Action.EXECUTE_WORKOUT || action == Action.SUBMIT_QUESTIONNAIRE || action == Action.CLIENT_MEASUREMENTS;
+                    case CLIENT -> action == Action.EXECUTE_WORKOUT || action == Action.SUBMIT_QUESTIONNAIRE || action == Action.CLIENT_MEASUREMENTS
+                            || action == Action.READ_NUTRITION;
                 };
 
                 if (permit) {
