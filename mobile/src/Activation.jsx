@@ -56,6 +56,7 @@ export function Activation({ api, back, success }) {
   }, [seconds])
   async function send() {
     if (busy) return
+    if (!/^[0-9]{6}$/.test(code)) return setError('Unesi šest cifara koje ti je dao trener.')
     setBusy(true)
     setError('')
     setNotice('')
@@ -71,7 +72,7 @@ export function Activation({ api, back, success }) {
         setLimited(true)
         setVerify(true)
         setSeconds(60)
-        setNotice('Kod je već zatražen. Ako si promijenio adresu, sačekaj pa zatraži novi kod.')
+        setNotice('Provjeri posljednju poruku. Ako nije stigla, pokušaj ponovo za minutu.')
       } else
         setError(
           e.status === 400
@@ -90,7 +91,7 @@ export function Activation({ api, back, success }) {
     setNotice('')
     const data = new FormData(e.currentTarget)
     const password = data.get('password')
-    if (!/^[A-F0-9]{12}$/.test(pin)) return setError('Unesi svih 12 znakova iz poruke.')
+    if (!/^[0-9]{6}$/.test(pin)) return setError('Unesi svih šest cifara iz poruke.')
     if (!password.trim() || [...password].length < 15 || [...password].length > 128)
       return setError('Lozinka mora imati 15 do 128 znakova.')
     if (password !== data.get('repeat')) return setError('Lozinke se ne podudaraju.')
@@ -100,8 +101,8 @@ export function Activation({ api, back, success }) {
       success(email.trim())
     } catch (e) {
       setError(
-        e.status === 409
-          ? 'Adresa je zauzeta. Vrati se i unesi drugu adresu.'
+        e.status === 429 ? 'Previše pokušaja. Sačekaj minutu.' : e.status === 409
+          ? 'Obrati se treneru da provjeri adresu.'
           : e.status === 400
             ? 'Provjeri kod iz poruke i poziv trenera. Nakon pet grešaka zatraži novi kod.'
             : 'Potvrda nije uspjela. Provjeri vezu i pokušaj ponovo.',
@@ -128,7 +129,7 @@ export function Activation({ api, back, success }) {
             10 minuta.
           </>
         ) : (
-          'Unesi kod koji ti je dao trener i e-mail adresu koju ćeš koristiti za prijavu.'
+          'Unesi šestocifreni kod trenera i istu e-mail adresu koju si dao treneru.'
         )}
       </p>
       <form key={String(verify)} onSubmit={submit}>
@@ -139,12 +140,15 @@ export function Activation({ api, back, success }) {
               <KeyRound />
               <input
                 id="pin"
-                placeholder="12 znakova"
+                placeholder="6 cifara"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]{6}"
                 autoComplete="one-time-code"
                 spellCheck={false}
                 required
                 value={pin}
-                onChange={(e) => setPin(e.target.value.replace(/\s/g, '').toUpperCase())}
+                onChange={(e) => setPin(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
                 readOnly={busy}
               />
             </div>
@@ -162,17 +166,19 @@ export function Activation({ api, back, success }) {
               <input
                 id="invite"
                 value={code}
-                onChange={(e) => setCode(e.target.value)}
+                onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
                 autoCapitalize="none"
                 autoComplete="off"
                 spellCheck={false}
-                placeholder="Zalijepi kod trenera"
-                maxLength={54}
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]{6}"
+                placeholder="6 cifara"
                 readOnly={busy}
                 required
               />
             </div>
-            <label htmlFor="address">E-mail adresa</label>
+            <label htmlFor="address">E-mail adresa data treneru</label>
             <div className="input">
               <Mail />
               <input
