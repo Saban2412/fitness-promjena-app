@@ -48,10 +48,14 @@ final class ClientSessions {
     }
 
     Tokens login(String email, String password) throws SQLException {
+        // A reset between credential verification and session creation must invalidate this login.
+        String address = email == null ? "" : email.strip().toLowerCase(java.util.Locale.ROOT);
+        String before = address.length() > 255 ? null : tx.execute(c ->
+                users.findByEmail(c, address).map(User::passwordHash).orElse(null));
         var actor = accounts.authenticate(email, password)
                 .filter(a -> a.role() == UserRole.CLIENT).orElseThrow(Denied::new);
         return tx.execute(c -> {
-            lockClient(c, actor.id());
+            if (before == null || !before.equals(lockClient(c, actor.id()).passwordHash())) throw new Denied();
             return issue(c, actor.id());
         });
     }

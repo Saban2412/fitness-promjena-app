@@ -411,6 +411,10 @@ class ClientAuthIT {
         @org.springframework.context.annotation.Bean
         @org.springframework.context.annotation.Primary
         Outbox outbox() { return new Outbox(); }
+
+        @org.springframework.context.annotation.Bean
+        @org.springframework.context.annotation.Primary
+        ResetInbox resetInbox() { return new ResetInbox(); }
     }
 
     static class Outbox implements ba.fitnesspromjena.core.service.EmailActivationService.Sender {
@@ -785,5 +789,105 @@ class ClientAuthIT {
         plan(jwt,"current").andExpect(status().isUnauthorized());
         plan(jwt,first.id()+"/pdf").andExpect(status().isUnauthorized());
         assertThrows(IllegalStateException.class,()->store.upload(trainer,id,file,first.id()));
+    }
+
+    static class ResetInbox implements ba.fitnesspromjena.core.service.PasswordResetService.Sender {
+        final java.util.concurrent.BlockingQueue<String> messages = new java.util.concurrent.LinkedBlockingQueue<>();
+        @Override public void send(String email, String pin) { messages.add(email + ":" + pin); }
+    }
+
+    @Autowired ResetInbox resetInbox;
+    @Autowired javax.crypto.SecretKey resetRoot;
+    private static final String NEW_PASSWORD = "Replacement password 2027!";
+
+    private String requestReset() throws Exception {
+        send("password-reset/request", Map.of("email", email)).andExpect(status().isAccepted());
+        String message = resetInbox.messages.poll(5, java.util.concurrent.TimeUnit.SECONDS);
+        assertNotNull(message);
+        assertTrue(message.startsWith(email + ":"));
+        String code = message.substring(email.length()+1);
+        assertTrue(code.matches("[0-9]{6}"));
+        return code;
+    }
+
+    private ResultActions reset(String address, String pin, String password) throws Exception {
+        return send("password-reset/confirm", Map.of("email", address, "pin", pin, "password", password));
+    }
+
+    @Test void passwordResetRevokesAllSessionsAndCannotBeReplayed() throws Exception {
+        var first = login();
+        var second = login();
+        String pin = requestReset();
+        reset(email, pin, "short").andExpect(status().isBadRequest());
+        reset(email, pin, P).andExpect(status().isBadRequest());
+        reset("another@example.com", pin, NEW_PASSWORD).andExpect(status().isBadRequest());
+        reset(email, pin, NEW_PASSWORD).andExpect(status().isNoContent());
+        reset(email, pin, P).andExpect(status().isBadRequest());
+        me(first.accessToken()).andExpect(status().isUnauthorized());
+        me(second.accessToken()).andExpect(status().isUnauthorized());
+        send("refresh", new AuthController.Refresh(first.refreshToken())).andExpect(status().isUnauthorized());
+        send("login", new AuthController.Login(email, P)).andExpect(status().isUnauthorized());
+        tokens(send("login", new AuthController.Login(email, NEW_PASSWORD)));
+    }
+
+    @Test void resetRejectsFiveMistakesAndBlocksReuse() throws Exception {
+        String pin = requestReset();
+        String wrong = pin.equals("000000") ? "000001" : "000000";
+        for (int i=0; i<5; i++) reset(email, wrong, NEW_PASSWORD).andExpect(status().isBadRequest());
+        reset(email, pin, NEW_PASSWORD).andExpect(status().isBadRequest());
+        login();
+    }
+
+    @Test void resetChecksBlockAtConfirmation() throws Exception {
+        String pin = requestReset();
+        assertEquals(ClientService.AccessOutcome.BLOCKED, clients.block(trainer,id,null,"Test",true).outcome());
+        reset(email, pin, NEW_PASSWORD).andExpect(status().isBadRequest());
+    }
+
+    @Test void resetSuppressesUnknownTrainerAndDuplicateAddressAndExpires() throws Exception {
+        var sent = new java.util.ArrayList<String>();
+        var service = new ba.fitnesspromjena.core.service.PasswordResetService(tx, users, accounts, resetRoot,
+                (address, pin) -> sent.add(pin));
+        service.request(trainerEmail);
+        service.request("missing@example.com");
+        assertTrue(sent.isEmpty());
+        service.request(email);
+        service.request(email);
+        assertEquals(1, sent.size());
+        tx.execute(c -> {
+            try (var q = c.prepareStatement("UPDATE auth_tokens SET expires_at=? WHERE user_id=? AND type='PASSWORD_RESET'")) {
+                q.setObject(1, java.time.LocalDateTime.now(ZoneOffset.UTC).minusMinutes(1));
+                q.setLong(2, id);
+                assertEquals(1, q.executeUpdate());
+            }
+            return null;
+        });
+        assertFalse(service.confirm(email, sent.get(0), NEW_PASSWORD));
+        service.request(email);
+        assertEquals(2, sent.size());
+        assertTrue(service.confirm(email, sent.get(1), NEW_PASSWORD));
+    }
+
+    @Test void resetHasOneWinnerUnderConcurrentConfirmation() throws Exception {
+        String pin = requestReset();
+        var start = new java.util.concurrent.CyclicBarrier(2);
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            java.util.concurrent.Callable<Integer> task = () -> {
+                start.await(5, java.util.concurrent.TimeUnit.SECONDS);
+                return reset(email, pin, NEW_PASSWORD).andReturn().getResponse().getStatus();
+            };
+            var first = pool.submit(task);
+            var second = pool.submit(task);
+            assertEquals(List.of(204,400), java.util.stream.Stream.of(first.get(), second.get()).sorted().toList());
+        }
+    }
+
+    @Test void failedDeliveryClosesResetCode() throws Exception {
+        var delivered = new java.util.ArrayList<String>();
+        var service = new ba.fitnesspromjena.core.service.PasswordResetService(tx, users, accounts, resetRoot,
+                (address, pin) -> { delivered.add(pin); throw new IllegalStateException("offline"); });
+        assertThrows(IllegalStateException.class, () -> service.request(email));
+        assertFalse(service.confirm(email, delivered.get(0), NEW_PASSWORD));
+        login();
     }
 }

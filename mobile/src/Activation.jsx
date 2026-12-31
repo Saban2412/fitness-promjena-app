@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import { Brand } from './Brand'
 
-function Password({ id, title }) {
+export function Password({ id, title }) {
   const [visible, show] = useState(false)
   return (
     <>

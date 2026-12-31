@@ -30,6 +30,7 @@ import { Brand, Equipment } from './Brand'
 import { Nutrition } from './Nutrition'
 import { Progress } from './Progress'
 import { Questionnaire } from './Questionnaire'
+import { PasswordReset } from './PasswordReset'
 import { Activation } from './Activation'
 import { Workout } from './Workout'
 
@@ -46,6 +47,21 @@ function Login({ login, busy, message }) {
   const [activating, setActivating] = useState(false)
   const [activated, setActivated] = useState('')
   const [submitted, setSubmitted] = useState(false)
+  const [resetting, setResetting] = useState(false)
+  const [changed, setChanged] = useState(false)
+  if (resetting)
+    return (
+      <PasswordReset
+        api={api}
+        back={() => setResetting(false)}
+        success={(email) => {
+          setActivated(email)
+          setChanged(true)
+          setSubmitted(false)
+          setResetting(false)
+        }}
+      />
+    )
   if (activating)
     return (
       <Activation
@@ -54,6 +70,7 @@ function Login({ login, busy, message }) {
         success={(email) => {
           setActivated(email)
           setSubmitted(false)
+          setChanged(false)
           setActivating(false)
         }}
       />
@@ -67,7 +84,7 @@ function Login({ login, busy, message }) {
       <h1>Dobro došli</h1>
       {activated && !submitted ? (
         <p className="confirmed" role="status">
-          Nalog je aktiviran. Prijavi se novom lozinkom.
+          {changed ? 'Lozinka je promijenjena.' : 'Nalog je aktiviran.'} Prijavi se novom lozinkom.
         </p>
       ) : (
         <p>Prijavi se za pregled svojih treninga.</p>
@@ -112,6 +129,17 @@ function Login({ login, busy, message }) {
             {visible ? <EyeOff /> : <Eye />}
           </button>
         </div>
+        <button
+          className="resend forgot"
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            setVisible(false)
+            setResetting(true)
+          }}
+        >
+          Zaboravljena lozinka?
+        </button>
         {message && (!activated || submitted) && <div role="alert">{message}</div>}
         <button disabled={busy} className="primary">
           {busy ? 'Prijava…' : 'Prijavi se'} <ArrowRight size={20} />

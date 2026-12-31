@@ -754,3 +754,9 @@ input:focus-visible {
   letter-spacing: 2px;
   font-weight: 650;
 }
+.login .forgot {
+  margin: 4px 0 0 auto;
+}
+.activation strong {
+  overflow-wrap: anywhere;
+}

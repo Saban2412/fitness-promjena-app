@@ -235,3 +235,22 @@ test('nutrition PDF rejects missing files and unexpected content', async () => {
   await assert.rejects(api.nutritionPdf(1), { status: 404 })
   await assert.rejects(api.nutritionPdf(2), { status: 503 })
 })
+
+test('password reset sends PIN as text and keeps credentials out of URLs', async () => {
+  const calls = []
+  const api = createApi(async (url, options) => {
+    calls.push([url, options])
+    return new Response(null, { status: 204 })
+  })
+  await api.requestReset('client@example.com')
+  await api.confirmReset('client@example.com', '001234', 'A new password for testing')
+  assert.deepEqual(calls.map(([url]) => url), [
+    '/api/v1/auth/password-reset/request',
+    '/api/v1/auth/password-reset/confirm',
+  ])
+  assert.equal(JSON.parse(calls[1][1].body).pin, '001234')
+  for (const [, options] of calls) {
+    assert.equal(options.method, 'POST')
+    assert.equal(options.headers.Authorization, undefined)
+  }
+})
