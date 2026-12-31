@@ -98,13 +98,19 @@ class ClientAuthIT {
     }
 
     long create(String mail) throws Exception {
-        var invite = clients.createClient(trainer, "Test", "Klijent");
-        assertTrue(clients.activate(invite.code(), mail, P));
+        var invite = clients.createClient(trainer, "Test", "Klijent", mail);
+        var box = new Outbox();
+        var activation = new ba.fitnesspromjena.core.service.EmailActivationService(tx, users, accounts, box);
+        assertEquals(ba.fitnesspromjena.core.service.EmailActivationService.Result.SENT, activation.request(invite.code(), mail));
+        assertEquals(ba.fitnesspromjena.core.service.EmailActivationService.Result.ACTIVE,
+                activation.confirm(invite.code(), mail, box.pin, P));
         return invite.clientId();
     }
 
     ResultActions send(String path, Object body) throws Exception {
-        return mvc.perform(post(AUTH + path).contentType("application/json").content(mapper.writeValueAsBytes(body)));
+        return mvc.perform(post(AUTH + path)
+                .with(request -> { request.setRemoteAddr("192.0.2." + (1 + id % 254)); return request; })
+                .contentType("application/json").content(mapper.writeValueAsBytes(body)));
     }
 
     ClientSessions.Tokens tokens(ResultActions result) throws Exception {
@@ -439,11 +445,15 @@ class ClientAuthIT {
     }
 
     @Test void verifiesAddressBeforeLoginAndConsumesBothCodes() throws Exception {
-        var invite = clients.createClient(trainer, "Ena", "Test");
-        String code = invite.code(), mail = UUID.randomUUID() + "@example.com";
+        String mail = UUID.randomUUID() + "@example.com";
+        var invite = clients.createClient(trainer, "Ena", "Test", mail);
+        String code = invite.code();
+        assertTrue(code.matches("[0-9]{6}"));
         requestCode(code, " " + mail + " ").andExpect(status().isAccepted())
                 .andExpect(content().json("{\"status\":\"sent\"}")).andExpect(jsonPath("$.pin").doesNotExist());
         assertEquals(mail, outbox.recipient);
+        assertTrue(outbox.pin.matches("[0-9]{6}"));
+        assertNotEquals(code, outbox.pin);
         String pin = outbox.pin;
         send("login", new AuthController.Login(mail, P)).andExpect(status().isUnauthorized());
         confirm(code, trainerEmail, pin, P).andExpect(status().isBadRequest());
@@ -465,21 +475,25 @@ class ClientAuthIT {
     }
 
     @Test void rejectsReissuedAndUnrelatedInvitations() throws Exception {
-        var first = clients.createClient(trainer, "Ena", "Test");
-        var other = clients.createClient(trainer, "Ana", "Test");
         String mail = UUID.randomUUID() + "@example.com";
+        var first = clients.createClient(trainer, "Ena", "Test", mail);
+        String other = UUID.randomUUID() + "@example.com";
+        requestCode(first.code(), other).andExpect(status().isBadRequest());
         requestCode("invalid", mail).andExpect(status().isBadRequest());
         requestCode(first.code(), mail).andExpect(status().isAccepted());
         String pin = outbox.pin;
-        confirm(other.code(), mail, pin, P).andExpect(status().isBadRequest());
-        var replacement = clients.reissue(trainer, first.clientId());
+        confirm(first.code(), other, pin, P).andExpect(status().isBadRequest());
+        var replacement = clients.reissue(trainer, first.clientId(), mail);
+        assertNotEquals(first.code(), replacement.code());
         confirm(first.code(), mail, pin, P).andExpect(status().isBadRequest());
         confirm(replacement.code(), mail, pin, P).andExpect(status().isBadRequest());
     }
 
     @Test void limitsAttemptsAndReplacesExpiredChallenges() throws Exception {
-        var invite = clients.createClient(trainer, "Ena", "Test");
-        String code = invite.code(), mail = UUID.randomUUID() + "@example.com";
+        String mail = UUID.randomUUID() + "@example.com";
+        var invite = clients.createClient(trainer, "Ena", "Test", mail);
+        String code = invite.code();
+        assertTrue(code.matches("[0-9]{6}"));
         requestCode(code, mail).andExpect(status().isAccepted());
         requestCode(code, mail).andExpect(status().isTooManyRequests());
         String pin = outbox.pin;
@@ -500,16 +514,35 @@ class ClientAuthIT {
     }
 
     @Test void mailFailureIsRetryableAndDuplicateEmailCannotBeClaimed() throws Exception {
-        var invite = clients.createClient(trainer, "Ena", "Test");
+        assertThrows(ba.fitnesspromjena.core.exception.DuplicateEmailException.class,
+                () -> clients.createClient(trainer, "Ena", "Test", email));
+        String mail = UUID.randomUUID() + "@example.com";
+        var invite = clients.createClient(trainer, "Ena", "Test", mail);
         outbox.fail = true;
         try {
-            requestCode(invite.code(), email).andExpect(status().isServiceUnavailable());
+            requestCode(invite.code(), mail).andExpect(status().isServiceUnavailable());
         } finally {
             outbox.fail = false;
         }
-        requestCode(invite.code(), email).andExpect(status().isAccepted());
-        confirm(invite.code(), email, outbox.pin, P).andExpect(status().isConflict());
+        requestCode(invite.code(), mail).andExpect(status().isAccepted());
+        confirm(invite.code(), mail, outbox.pin, P).andExpect(status().isNoContent());
         login();
+    }
+
+    @Test void trainerCanCorrectAddressAndReplaceLockedInvitation() throws Exception {
+        String mail = UUID.randomUUID() + "@example.com";
+        var invite = clients.createClient(trainer, "Ena", "Test", mail);
+        String bad = invite.code().equals("000000") ? "000001" : "000000";
+        for (int i=0; i<5; i++) requestCode(bad, mail).andExpect(status().isBadRequest());
+        requestCode(invite.code(), mail).andExpect(status().isBadRequest());
+        String corrected = UUID.randomUUID() + "@example.com";
+        var fresh = clients.reissue(trainer, invite.clientId(), corrected);
+        requestCode(fresh.code(), mail).andExpect(status().isBadRequest());
+        requestCode(fresh.code(), corrected).andExpect(status().isAccepted());
+        assertEquals(corrected, outbox.recipient);
+        confirm(fresh.code(), corrected, outbox.pin, P).andExpect(status().isNoContent());
+        assertThrows(ba.fitnesspromjena.core.service.AccessPolicy.AccessDeniedException.class,
+                () -> clients.reissue(trainer, invite.clientId(), mail));
     }
 
     private static final String FORM = "/api/v1/questionnaire";

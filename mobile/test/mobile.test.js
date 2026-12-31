@@ -89,9 +89,9 @@ test('activation keeps the password out of the request step and creates no sessi
       ? Response.json({ status: 'sent' }, { status: 202 })
       : new Response(null, { status: 204 })
   })
-  const code = 'invite',
+  const code = '001234',
     email = 'test@example.com',
-    pin = '123456ABCDEF',
+    pin = '009876',
     password = 'example password'
   await api.requestActivation(code, email)
   await api.confirmActivation(code, email, pin, password)

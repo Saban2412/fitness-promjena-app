@@ -750,6 +750,7 @@ input:focus-visible {
   margin: 0 0 -12px auto;
   font-size: 13px;
 }
+#invite,
 #pin {
   letter-spacing: 2px;
   font-weight: 650;

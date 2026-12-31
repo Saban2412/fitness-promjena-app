@@ -59,13 +59,29 @@ final class ActivationController {
         activation = new EmailActivationService(tx,users,accounts,sender);
     }
 
+    private final Map<String, Integer> attempts = new java.util.HashMap<>();
+    private long window;
+
+    private synchronized boolean limited(jakarta.servlet.http.HttpServletRequest request) {
+        long minute = System.currentTimeMillis() / 60_000;
+        if (window != minute) {
+            window = minute;
+            attempts.clear();
+        }
+        String ip = request.getRemoteAddr();
+        if (attempts.size() >= 4096 && !attempts.containsKey(ip)) return true;
+        return attempts.merge(ip, 1, Integer::sum) > 30;
+    }
+
     @PostMapping("/request")
-    ResponseEntity<?> request(@RequestBody Request input) throws SQLException {
+    ResponseEntity<?> request(@RequestBody Request input, jakarta.servlet.http.HttpServletRequest req) throws SQLException {
+        if (limited(req)) return ResponseEntity.status(429).header("Retry-After", "60").body(Map.of("error","limit"));
         return response(activation.request(input.code(),input.email()));
     }
 
     @PostMapping("/confirm")
-    ResponseEntity<?> confirm(@RequestBody Confirmation input) throws SQLException {
+    ResponseEntity<?> confirm(@RequestBody Confirmation input, jakarta.servlet.http.HttpServletRequest req) throws SQLException {
+        if (limited(req)) return ResponseEntity.status(429).header("Retry-After", "60").body(Map.of("error","limit"));
         return response(activation.confirm(input.code(),input.email(),input.pin(),input.password()));
     }
 
