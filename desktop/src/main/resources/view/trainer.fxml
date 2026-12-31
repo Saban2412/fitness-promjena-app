@@ -1,32 +1,26 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-<?import javafx.scene.shape.SVGPath?>
+<?import ba.fitnesspromjena.desktop.controller.BrandPanel?>
 <StackPane fx:id="shell" xmlns:fx="http://javafx.com/fxml/1" fx:controller="ba.fitnesspromjena.desktop.controller.TrainerController"
       stylesheets="@../css/trainer.css" styleClass="shell">
     <HBox fx:id="authPane">
-    <VBox styleClass="brand" prefWidth="360" minWidth="260" maxWidth="360">
-        <HBox alignment="CENTER_LEFT" spacing="12">
-            <SVGPath styleClass="mark" content="M0 28 L12 0 H21 L9 28 Z M15 28 L27 0 H36 L24 28 Z"/>
-            <Label text="FITNESS PROMJENA" styleClass="wordmark"/>
-        </HBox>
-        <Region VBox.vgrow="ALWAYS"/>
-        <SVGPath styleClass="mark" content="M0 90 L36 54 L54 72 L114 12 H87 V0 H135 V48 H123 V21 L54 90 L36 72 L9 99 Z"/>
-        <Region prefHeight="32"/>
-        <Label text="Fitness&#10;Promjena" styleClass="headline"/>
-        <Region VBox.vgrow="ALWAYS"/>
-        <Label text="UG FITNESS PROMJENA" styleClass="footer"/>
-    </VBox>
-    <StackPane HBox.hgrow="ALWAYS" styleClass="auth-content">
+    <BrandPanel fx:id="brandPanel" HBox.hgrow="ALWAYS" prefWidth="480"/>
+    <StackPane HBox.hgrow="ALWAYS" minWidth="450" prefWidth="540" styleClass="auth-content">
         <VBox fx:id="loginPane" alignment="CENTER_LEFT" maxWidth="390" spacing="9">
-            <Label text="Prijava" styleClass="title"/>
-            <Label text="Za administratore i trenere." styleClass="muted" wrapText="true"/>
+            <Label text="FITNESS PROMJENA" styleClass="eyebrow"/>
+            <Label text="Dobro došli" styleClass="title"/>
+            <Label text="Prijavite se kao trener ili administrator." styleClass="muted" wrapText="true"/>
             <Region prefHeight="18"/>
             <Label text="E-mail adresa" styleClass="caption"/>
             <TextField fx:id="email" promptText="ime@primjer.ba" onAction="#submit"/>
             <Region prefHeight="5"/>
             <Label text="Lozinka" styleClass="caption"/>
-            <PasswordField fx:id="password" promptText="Unesite lozinku" onAction="#submit"/>
+            <StackPane alignment="CENTER_RIGHT" styleClass="password-group">
+                <PasswordField fx:id="password" promptText="Unesite lozinku" onAction="#submit"/>
+                <TextField fx:id="visiblePassword" promptText="Unesite lozinku" onAction="#submit"/>
+                <Button fx:id="reveal" styleClass="eye" onAction="#togglePassword"/>
+            </StackPane>
             <Label fx:id="message" styleClass="error" minHeight="46" wrapText="true" maxWidth="Infinity"/>
             <Button fx:id="submitButton" text="Prijavi se" onAction="#submit" maxWidth="Infinity"/>
         </VBox>
