@@ -71,9 +71,12 @@ final class ClientDirectory extends VBox {
                 if (!empty && item != null) {
                     var name = label(item.fullName(), "client-name");
                     name.setWrapText(false);
-                    name.maxWidthProperty().bind(list.widthProperty().subtract(55));
+                    name.maxWidthProperty().bind(list.widthProperty().subtract(104));
                     name.setTooltip(new Tooltip(item.fullName()));
-                    setGraphic(new VBox(4, name, label(status(item.status()) + "  ·  #" + item.id(), "detail")));
+                    var line = new HBox(10, initials(item), new VBox(4, name,
+                            label(status(item.status()) + "  ·  #" + item.id(), "detail")));
+                    line.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+                    setGraphic(line);
                 }
             }
         });
@@ -141,20 +144,40 @@ final class ClientDirectory extends VBox {
         profile.getChildren().setAll(label("Profil klijenta", "heading"), label(message, "muted"));
     }
 
+    private static Label initials(ClientSummary client) {
+        var badge = new Label((client.firstName().substring(0, client.firstName().offsetByCodePoints(0, 1))
+                + client.lastName().substring(0, client.lastName().offsetByCodePoints(0, 1)))
+                .toUpperCase(java.util.Locale.ROOT));
+        badge.getStyleClass().add("initials");
+        badge.setMinSize(36, 36);
+        badge.setPrefSize(36, 36);
+        badge.setAlignment(javafx.geometry.Pos.CENTER);
+        return badge;
+    }
+
     private void render(ClientBlock.Overview access) {
         var data = access.profile();
         var client = data.client();
-        profile.getChildren().setAll(label("PROFIL KLIJENTA  /  #" + client.id(), "eyebrow"),
-                label(client.fullName(), "heading"), label(status(client.status()), client.status() == UserStatus.BLOCKED ? "blocked-badge" : "badge"));
+        var name = label(client.fullName(), "heading");
+        name.setWrapText(true);
+        var identity = new HBox(14, initials(client), new VBox(4,
+                label("PROFIL KLIJENTA  /  #" + client.id(), "eyebrow"), name));
+        identity.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        profile.getChildren().setAll(identity, label(status(client.status()),
+                client.status() == UserStatus.BLOCKED ? "blocked-badge" : "badge"));
         field("E-mail adresa", data.email() == null ? "Još nije unesena" : data.email());
         field("Nalog kreiran", DATE.format(data.createdAt()));
         field("Upitnik", data.questionnaireCompletedAt() == null ? "Nije popunjen"
                 : "Popunjen " + DATE.format(data.questionnaireCompletedAt()));
+        var actions = new FlowPane(8, 8);
+        actions.setPrefWrapLength(200);
         if (client.status() != UserStatus.PENDING) {
+            profile.getChildren().addAll(label("Alati za klijenta", "field-title"), actions);
             var export = new Button("PDF izvještaj");
             export.setOnAction(e -> profile.getChildren().setAll(
                     new ReportPane(service, actor, client, tasks, () -> open(client.id()))));
-            profile.getChildren().add(export);
+            export.getStyleClass().add("secondary");
+            actions.getChildren().add(export);
         }
         if (client.status() == UserStatus.ACTIVE) {
             var progress = new Button("Mjerenja i napredak");
@@ -163,19 +186,22 @@ final class ClientDirectory extends VBox {
                 profile.getChildren().setAll(pane);
                 pane.load();
             });
-            profile.getChildren().add(progress);
+            progress.getStyleClass().add("secondary");
+            actions.getChildren().add(progress);
             var nutrition = new Button("Plan ishrane");
             nutrition.setOnAction(e -> {
                 var pane = new NutritionPane(service.nutrition(), actor, client, tasks, () -> open(client.id()));
                 profile.getChildren().setAll(pane);
                 pane.load();
             });
-            profile.getChildren().add(nutrition);
+            nutrition.getStyleClass().add("secondary");
+            actions.getChildren().add(nutrition);
         }
         if (data.questionnaireCompletedAt() != null) {
             var show = new Button("Otvori upitnik");
             show.setOnAction(e -> questionnaire(client, ""));
-            profile.getChildren().add(show);
+            show.getStyleClass().add("secondary");
+            actions.getChildren().add(show);
         }
         if (client.status() == UserStatus.PENDING) {
             var replace = new Button("Generiši novi kod");
@@ -183,6 +209,7 @@ final class ClientDirectory extends VBox {
             profile.getChildren().add(replace);
             return;
         }
+        profile.getChildren().add(new javafx.scene.control.Separator());
         var manage = new Button(client.status() == UserStatus.BLOCKED ? "Odblokiraj klijenta" : "Blokiraj klijenta");
         if (client.status() == UserStatus.BLOCKED) {
             if (access.history().isEmpty()) {
@@ -323,6 +350,7 @@ final class ClientDirectory extends VBox {
 
     private boolean confirm(String title, String details) {
         var dialog = new Alert(Alert.AlertType.CONFIRMATION, details, ButtonType.YES, ButtonType.NO);
+        TrainerTheme.style(dialog);
         dialog.initOwner(getScene().getWindow());
         dialog.setHeaderText(title);
         return dialog.showAndWait().orElse(ButtonType.NO) == ButtonType.YES;
@@ -333,6 +361,7 @@ final class ClientDirectory extends VBox {
         var zone = ZoneId.systemDefault();
         var temporary = new CheckBox("Privremena blokada");
         var day = new DatePicker(LocalDate.now(zone).plusDays(1));
+        TrainerTheme.date(day);
         day.setEditable(false);
         day.setPrefWidth(150);
         var time = new TextField("00:00");

@@ -19,10 +19,15 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import javafx.scene.shape.SVGPath;
+import ba.fitnesspromjena.desktop.controller.TrainerTheme.Glyph;
 
 public final class TrainerWorkspace extends BorderPane {
     private NotificationPane inbox;
+    private final PageTasks homeTasks;
+    private final Button home = new Button("Početna");
+    private final Button refresh = new Button();
+    private final Label date = new Label();
+    private final Button bell = new Button("Obavijesti");
     private final Button dashboard = new Button("Pregled treninga");
     private final PageTasks dashboardTasks;
     private final Button clients = new Button("Klijenti");
@@ -63,6 +68,7 @@ public final class TrainerWorkspace extends BorderPane {
                             WorkoutAssignmentService assignments, WorkoutOverviewService overview,
                             WorkoutStatusService statuses, NotificationService notifications,
                             Executor worker, Runnable logout) {
+        homeTasks = new PageTasks(worker, Platform::runLater, logout);
         dashboardTasks = new PageTasks(worker, Platform::runLater, logout);
         workoutTasks = new PageTasks(worker, Platform::runLater, logout);
         clientTasks = new PageTasks(worker, Platform::runLater, logout);
@@ -72,13 +78,14 @@ public final class TrainerWorkspace extends BorderPane {
         templateTasks = new PageTasks(worker, Platform::runLater, logout);
         var editor = new TemplatePane(templateService, exerciseService, actor, templateTasks);
         getStyleClass().add("workspace");
-        var mark = new SVGPath();
-        mark.setContent("M0 24 L10 0 H18 L8 24 Z M13 24 L23 0 H31 L21 24 Z");
-        mark.getStyleClass().add("mark");
-        var brand = new Label("FITNESS\nPROMJENA");
-        brand.getStyleClass().add("wordmark");
-        var logo = new HBox(10, mark, brand);
-        logo.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        var logo = new HBox(TrainerTheme.mark(126));
+        logo.setAlignment(Pos.CENTER);
+        home.setGraphic(TrainerTheme.icon(Glyph.HOME));
+        dashboard.setGraphic(TrainerTheme.icon(Glyph.CALENDAR));
+        clients.setGraphic(TrainerTheme.icon(Glyph.PEOPLE));
+        exercises.setGraphic(TrainerTheme.icon(Glyph.WEIGHT));
+        templates.setGraphic(TrainerTheme.icon(Glyph.FILE));
+        workouts.setGraphic(TrainerTheme.icon(Glyph.PLUS));
         var push = new Region();
         VBox.setVgrow(push, Priority.ALWAYS);
         var trainer = new Label(name);
@@ -86,12 +93,13 @@ public final class TrainerWorkspace extends BorderPane {
         trainer.getStyleClass().add("trainer-name");
         trainer.setTooltip(new javafx.scene.control.Tooltip(name));
         var signOut = new Button("Odjavi se");
+        signOut.setGraphic(TrainerTheme.icon(Glyph.EXIT));
         signOut.setOnAction(e -> logout.run());
-        for (var button : new Button[]{dashboard, clients, exercises, templates, workouts, signOut}) {
+        for (var button : new Button[]{home, dashboard, clients, exercises, templates, workouts, signOut}) {
             button.setMaxWidth(Double.MAX_VALUE);
             button.getStyleClass().add("nav");
         }
-        var menu = new VBox(9, logo, caption("RADNI PROSTOR"), clients, exercises, templates,
+        var menu = new VBox(6, logo, caption("MENI"), clients, exercises, templates,
                 push, caption("TRENER"), trainer, signOut);
         if (assignments != null) {
             var assignmentPane = new AssignmentPane(actor, clientService, templateService, exerciseService, assignments, workoutTasks);
@@ -106,12 +114,30 @@ public final class TrainerWorkspace extends BorderPane {
             });
         }
         menu.getStyleClass().add("sidebar");
-        menu.setMinWidth(184);
-        menu.setPrefWidth(200);
-        menu.setMaxWidth(200);
+        menu.prefWidthProperty().bind(javafx.beans.binding.Bindings.when(widthProperty().lessThan(990)).then(188).otherwise(224));
+        menu.setMinWidth(Region.USE_PREF_SIZE);
+        menu.setMaxWidth(Region.USE_PREF_SIZE);
+        widthProperty().addListener((o, old, w) -> {
+            getStyleClass().remove("compact");
+            if (w.intValue() < 1050) getStyleClass().add("compact");
+        });
         setLeft(menu);
         title.getStyleClass().add("page-title");
-        content.setTop(title);
+        var space = new Region();
+        HBox.setHgrow(space, Priority.ALWAYS);
+        date.getStyleClass().add("muted");
+        date.visibleProperty().bind(widthProperty().greaterThan(1040));
+        date.managedProperty().bind(date.visibleProperty());
+        refresh.setTooltip(new Tooltip("Osvježi pregled"));
+        refresh.setAccessibleText("Osvježi pregled");
+        refresh.setGraphic(TrainerTheme.icon(Glyph.REFRESH));
+        refresh.getStyleClass().add("secondary");
+        refresh.managedProperty().bind(refresh.visibleProperty());
+        refresh.setVisible(false);
+        var header = new HBox(12, title, space, date, refresh);
+        header.setAlignment(Pos.CENTER_LEFT);
+        header.getStyleClass().add("page-header");
+        content.setTop(header);
         content.getStyleClass().add("page");
         setCenter(content);
         clients.setOnAction(e -> showClients());
@@ -134,18 +160,11 @@ public final class TrainerWorkspace extends BorderPane {
         if (overview != null && statuses != null) {
             var panel = new WorkoutDashboard(actor, overview, statuses, dashboardTasks);
             if (notifications != null) {
-                var bell = new Button("Obavijesti");
-                var icon = new SVGPath();
-                icon.setContent("M3 16 L5 13 V8 A6 6 0 0 1 17 8 V13 L19 16 Z M9 18 Q11 23 13 18 Z");
-                icon.setStyle("-fx-fill: #16483e;");
-                bell.setGraphic(icon);
+                bell.setGraphic(TrainerTheme.icon(Glyph.BELL));
                 bell.setMinWidth(Region.USE_PREF_SIZE);
                 bell.getStyleClass().add("secondary");
                 bell.disableProperty().bind(directory.disableProperty().or(panel.disableProperty()));
-                var space = new Region();
-                HBox.setHgrow(space, Priority.ALWAYS);
-                content.setTop(null);
-                content.setTop(new HBox(8, title, space, bell));
+                header.getChildren().add(bell);
                 inbox = new NotificationPane(actor, notifications, new PageTasks(worker, Platform::runLater, logout),
                         count -> bell.setText(count < 0 ? "Obavijesti (?)" : "Obavijesti (" + count + ")"),
                         id -> {
@@ -170,9 +189,22 @@ public final class TrainerWorkspace extends BorderPane {
                 }
                 panel.refresh();
             });
-            select(dashboard, "Pregled treninga");
-            content.setCenter(panel);
-            panel.refresh();
+            var start = new CoachHome(name, assignments == null ? null : workouts, dashboard, id -> {
+                select(dashboard, "Pregled treninga");
+                content.setCenter(panel);
+                panel.showWorkout(id);
+            });
+            menu.getChildren().add(menu.getChildren().indexOf(dashboard), home);
+            home.disableProperty().bind(directory.disableProperty());
+            home.setOnAction(e -> {
+                directory.leave();
+                select(home, "Početna");
+                content.setCenter(start);
+                start.setVvalue(0);
+                start.refresh(homeTasks, actor, clientService, overview);
+            });
+            refresh.setOnAction(e -> home.fire());
+            home.fire();
         } else {
             showClients();
         }
@@ -192,6 +224,13 @@ public final class TrainerWorkspace extends BorderPane {
     }
 
     private void select(Button active, String text) {
+        homeTasks.cancelPending();
+        home.getStyleClass().remove("current");
+        bell.getStyleClass().remove("current");
+        if (active == bell) bell.getStyleClass().add("current");
+        refresh.setVisible(active == home);
+        date.setText(java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern(
+                "EEEE, d. MMMM yyyy.", java.util.Locale.forLanguageTag("bs-BA"))));
         dashboard.getStyleClass().remove("current");
         clients.getStyleClass().remove("current");
         exercises.getStyleClass().remove("current");
@@ -207,6 +246,7 @@ public final class TrainerWorkspace extends BorderPane {
         exerciseTasks.close();
         templateTasks.close();
         workoutTasks.close();
+        homeTasks.close();
         dashboardTasks.close();
         if (inbox != null) inbox.close();
     }

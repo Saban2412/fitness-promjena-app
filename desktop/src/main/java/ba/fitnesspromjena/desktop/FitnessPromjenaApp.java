@@ -37,8 +37,11 @@ public final class FitnessPromjenaApp extends Application {
     private LoginFlow flow;
 
     @Override public void start(Stage stage) throws Exception {
+        ba.fitnesspromjena.desktop.controller.TrainerTheme.fonts();
+        stage.getIcons().add(ba.fitnesspromjena.desktop.controller.TrainerTheme.logo(128));
+        var bounds = javafx.stage.Screen.getPrimary().getVisualBounds();
         var loader = new FXMLLoader(getClass().getResource("/view/trainer.fxml"));
-        var scene = new Scene(loader.load(), 1120, 710);
+        var scene = new Scene(loader.load(), Math.min(1360, bounds.getWidth() - 32), Math.min(860, bounds.getHeight() - 50));
         TrainerController controller = loader.getController();
         flow = new LoginFlow(session, accounts, worker, Platform::runLater, controller);
         controller.bind(flow, name -> new TrainerWorkspace(name, session.currentUser().orElseThrow(),

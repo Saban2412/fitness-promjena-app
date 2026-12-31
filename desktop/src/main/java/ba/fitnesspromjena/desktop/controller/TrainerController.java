@@ -17,7 +17,31 @@ public final class TrainerController implements LoginFlow.View {
     @FXML private javafx.scene.layout.HBox authPane;
     @FXML private TextField email;
     @FXML private PasswordField password;
+    @FXML private TextField visiblePassword;
+    @FXML private Button reveal;
     @FXML private Label message;
+
+    @FXML private void initialize() {
+        visiblePassword.textProperty().bindBidirectional(password.textProperty());
+        reveal.disableProperty().bind(password.disableProperty());
+        showPassword(false);
+    }
+
+    @FXML private void togglePassword() {
+        showPassword(!visiblePassword.isVisible());
+        TextField active = visiblePassword.isVisible() ? visiblePassword : password;
+        active.requestFocus();
+        active.end();
+    }
+
+    private void showPassword(boolean show) {
+        visiblePassword.setManaged(show);
+        visiblePassword.setVisible(show);
+        password.setManaged(!show);
+        password.setVisible(!show);
+        reveal.setGraphic(TrainerTheme.icon(show ? TrainerTheme.Glyph.HIDE : TrainerTheme.Glyph.EYE));
+        reveal.setAccessibleText(show ? "Sakrij lozinku" : "Prikaži lozinku");
+    }
     @FXML private Button submitButton;
     @FXML private VBox adminPane;
     @FXML private VBox fields;
@@ -49,6 +73,7 @@ public final class TrainerController implements LoginFlow.View {
     @Override public void backupResult(String text, boolean success) {
         backupBusy(false);
         var dialog = new Alert(success ? Alert.AlertType.INFORMATION : Alert.AlertType.ERROR);
+        TrainerTheme.style(dialog);
         dialog.initOwner(adminPane.getScene().getWindow());
         dialog.setTitle("Backup baze");
         dialog.setHeaderText(success ? "Kopija je sačuvana" : "Problem pri izradi kopije");
@@ -74,6 +99,7 @@ public final class TrainerController implements LoginFlow.View {
     @FXML private void submit() {
         String secret = password.getText();
         password.clear();
+        showPassword(false);
         flow.submit(email.getText(), secret);
     }
 
@@ -93,6 +119,7 @@ public final class TrainerController implements LoginFlow.View {
         loginPane.setManaged(true);
         loginPane.setVisible(true);
         password.clear();
+        showPassword(false);
         if (error.isEmpty()) email.clear();
         message.setText(error);
         setBusy(false);
@@ -116,6 +143,7 @@ public final class TrainerController implements LoginFlow.View {
         hideAdmin();
         email.clear();
         password.clear();
+        showPassword(false);
         loginPane.setVisible(false);
         loginPane.setManaged(false);
         authPane.setVisible(false);

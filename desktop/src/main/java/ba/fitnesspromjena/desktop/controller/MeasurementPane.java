@@ -114,6 +114,7 @@ final class MeasurementPane extends VBox {
 
     private void edit(Report report) {
         var date = new DatePicker(report.today());
+        TrainerTheme.date(date);
         date.setEditable(false);
         date.setAccessibleText("Datum mjerenja");
         content.getChildren().setAll(text("Datum mjerenja","field-title"),date,

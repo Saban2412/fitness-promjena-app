@@ -92,6 +92,7 @@ final class WorkoutDashboard extends VBox {
         from.setAccessibleText("Termin od");
         until.setAccessibleText("Termin do");
         for (var picker : List.of(from, until)) {
+            TrainerTheme.date(picker);
             picker.setEditable(false);
             picker.setPrefWidth(148);
             picker.setMinWidth(105);
@@ -164,7 +165,7 @@ final class WorkoutDashboard extends VBox {
         };
     }
 
-    private static Label badge(WorkoutStatus status) {
+    static Label badge(WorkoutStatus status) {
         var label = text(title(status), "workout-status");
         label.getStyleClass().add("status-" + status.name().toLowerCase(Locale.ROOT));
         return label;
@@ -336,6 +337,7 @@ final class WorkoutDashboard extends VBox {
         var dialog = new Alert(Alert.AlertType.CONFIRMATION,
                 row.clientName() + "  ·  " + date.format(row.scheduledAt()) + "\n" + row.name()
                         + "\nOtkazivanje je trajno. Trening ostaje u historiji.", ButtonType.YES, ButtonType.NO);
+        TrainerTheme.style(dialog);
         dialog.initOwner(getScene().getWindow());
         dialog.setHeaderText("Otkazati trening #" + row.id() + "?");
         if (dialog.showAndWait().orElse(ButtonType.NO) != ButtonType.YES) return;
