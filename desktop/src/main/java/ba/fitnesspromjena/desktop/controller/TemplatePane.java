@@ -92,6 +92,7 @@ final class TemplatePane extends VBox {
         if (!editor.dirty()) return true;
         var alert = new Alert(Alert.AlertType.CONFIRMATION,
                 "Nesačuvane izmjene će biti izgubljene.", ButtonType.YES, ButtonType.NO);
+        TrainerTheme.style(alert);
         alert.initOwner(getScene().getWindow());
         alert.setHeaderText("Odbaciti izmjene?");
         return alert.showAndWait().orElse(ButtonType.NO) == ButtonType.YES;

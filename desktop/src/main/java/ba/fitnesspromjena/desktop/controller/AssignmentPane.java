@@ -77,6 +77,7 @@ final class AssignmentPane extends VBox {
             if (!hasDraft() || confirm("Odbaciti pripremljeni trening?", "Otvorit će se prazan trening."))
                 refresh();
         });
+        TrainerTheme.date(day);
         day.setEditable(false);
         day.setPrefWidth(152);
         time.setPromptText("HH:mm");
@@ -127,6 +128,7 @@ final class AssignmentPane extends VBox {
 
     private boolean confirm(String title, String detail) {
         var dialog = new Alert(Alert.AlertType.CONFIRMATION, detail, ButtonType.YES, ButtonType.NO);
+        TrainerTheme.style(dialog);
         dialog.initOwner(getScene().getWindow());
         dialog.setHeaderText(title);
         return dialog.showAndWait().orElse(ButtonType.NO) == ButtonType.YES;

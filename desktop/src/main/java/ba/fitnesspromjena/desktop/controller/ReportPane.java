@@ -91,6 +91,7 @@ final class ReportPane extends VBox {
     private static DatePicker picker(LocalDate day,String name) {
         var picker=new DatePicker(day);
         picker.setAccessibleText(name);
+        TrainerTheme.date(picker);
         picker.setEditable(false);
         return picker;
     }

@@ -144,6 +144,7 @@ final class ExercisePane extends VBox {
         var dialog = new Alert(Alert.AlertType.CONFIRMATION,
                 "Raniji treninzi ostaju sačuvani. Vježba više neće biti dostupna za nove treninge.",
                 ButtonType.YES, ButtonType.NO);
+        TrainerTheme.style(dialog);
         dialog.initOwner(getScene().getWindow());
         dialog.setHeaderText("Arhivirati vježbu „" + current.name() + "“?");
         if (dialog.showAndWait().orElse(ButtonType.NO) == ButtonType.YES)
